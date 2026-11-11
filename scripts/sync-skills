@@ -35,6 +35,14 @@ RSYNC_OPTIONS = (
     "--exclude=__pycache__/",
     "--exclude=*.pyc",
 )
+# Reuse one SSH connection across a sync's many sequential sessions.
+# Keep ControlPath short: macOS caps socket paths at 104 bytes.
+SSH_OPTIONS = (
+    "-o", "BatchMode=yes",
+    "-o", "ControlMaster=auto",
+    "-o", "ControlPath=~/.ssh/cm-%C",
+    "-o", "ControlPersist=60",
+)
 INSTALL_ROOTS = (".agents/skills", ".claude/skills", ".codex/skills")
 # `npx skills` records third-party installs here; never prune those names.
 THIRD_PARTY_LOCK = ".agents/.skill-lock.json"
@@ -112,7 +120,7 @@ def run_ssh(host: str, script: str) -> subprocess.CompletedProcess:
     """Run a non-interactive shell script on an SSH host."""
     try:
         return subprocess.run(
-            ["ssh", "-o", "BatchMode=yes", "--", host, "sh", "-s"],
+            ["ssh", *SSH_OPTIONS, "--", host, "sh", "-s"],
             input=script.encode(),
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,
@@ -164,7 +172,7 @@ def rsync_skill(skill: Path, host: str, destination: str, dry_run: bool) -> bool
         command.append("--dry-run")
     command.extend(("--", f"{skill}/", f"{host}:{destination}/"))
     env = os.environ.copy()
-    env["RSYNC_RSH"] = "ssh -o BatchMode=yes"
+    env["RSYNC_RSH"] = shlex.join(("ssh", *SSH_OPTIONS))
     result = subprocess.run(command, env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE, check=False)
     if result.returncode:
         error = result.stderr.decode(errors="replace").strip()
