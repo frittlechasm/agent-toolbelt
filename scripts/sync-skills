@@ -515,6 +515,15 @@ def sync_chatgpt(selected: list[tuple[Path, set[str]]], output: Path, apply: boo
     return clean
 
 
+def local_machine() -> str:
+    """Name this machine. On macOS the BSD hostname can follow a DHCP or VPN name, so prefer LocalHostName."""
+    if sys.platform == "darwin":
+        result = subprocess.run(["scutil", "--get", "LocalHostName"], capture_output=True, text=True, check=False)
+        if result.returncode == 0 and result.stdout.strip():
+            return result.stdout.strip()
+    return socket.gethostname().split(".")[0]
+
+
 def main() -> int:
     """Run the requested local install, remote install, or ChatGPT ZIP export."""
     parser = argparse.ArgumentParser(description=__doc__)
@@ -538,7 +547,7 @@ def main() -> int:
         parser.error("--host cannot be used with --target chatgpt; ZIPs are exported locally")
     if args.output_dir is not None and args.target != "chatgpt":
         parser.error("--output-dir requires --target chatgpt")
-    machine = args.machine or args.host or socket.gethostname().split(".")[0]
+    machine = args.machine or args.host or local_machine()
     selected = skills_for(machine)
     if args.skill:
         requested = set(args.skill)
