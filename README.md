@@ -4,30 +4,10 @@ Reusable agent skills and supporting utilities.
 
 ## Skills
 
-| Skill | What it does | Runtime |
-| --- | --- | --- |
-| `architecture` | Creates source-backed architecture reports. | Local |
-| `audit` | Reviews changes for blast radius, correctness, performance, and security issues. | Local |
-| `bitbucket` | Fetches and reviews a Bitbucket Cloud PR without changing it. | Local |
-| `commit` | Writes conventional commit messages from Git changes. | Local |
-| `council` | Reviews code, findings, approaches, or ideas through independent Opus and Sol reviews and debate. | Local |
-| `critique` | Reviews rendered UI for visual quality and polish. | Shared |
-| `declutter` | Reviews code and skills for simplification, performance improvements, and low-value or flaky tests. | Local |
-| `eli5` | Creates illustrated HTML explanations for beginners. | Shared |
-| `erd` | Creates source-grounded interactive database ERDs. | Shared |
-| `evidence` | Plans and runs UI/API/SQL checks, saves evidence, and drafts test results. | Local |
-| `flowchart` | Creates process flows with optional animation of all supported scenarios. | Shared |
-| `html` | Creates standalone HTML documents. | Shared |
-| `jira` | Searches, reads, creates, and updates Jira Cloud issues. | Local |
-| `linkify` | Resolves and formats repository and Jira identifier links. | Local |
-| `mockups` | Creates HTML UI mockups, stacked vertically by default. | Local |
-| `retro` | Reviews Claude and Codex history for recurring problems, navigation friction, stale docs, and workflow improvements. | Local |
-| `topology` | Creates source-grounded architecture maps with optional animation of all supported flows. | Shared |
-| `upstream` | Syncs all branches in a fork with upstream. | Local |
-| `walkthrough` | Creates an HTML explainer for code changes. | Local |
+Browse the [public skill sources](skills/) for descriptions and usage. The install command below can list the available skills.
 
-**Shared** skills support ChatGPT, Claude Code, and Codex when the required tools are available.
-**Local** skills require local tools or state.
+**Shared** skills declare `agents: all` and support ChatGPT, Claude Code, and Codex when the required tools are available.
+**Local** skills require local tools or state and list their supported local agents in `agents`.
 
 The `metadata` block in each `SKILL.md` controls where a skill goes:
 
@@ -72,6 +52,7 @@ Do not sync unfinished changes to remote hosts or ChatGPT ZIPs.
 
 A folder without its own `SKILL.md` groups related skills one level deep; grouped skills keep their own names when installed or exported.
 Local installs link to this checkout; SSH installs use `rsync` (required on both machines) and preserve machine-local `.env` files.
+On macOS, local machine selection uses `LocalHostName` when available so DHCP or VPN hostnames do not change the skills selected.
 Remote copies need syncing after source edits. Run `check` for the target host before `apply`; `apply` verifies the installs.
 
 - Pruning removes installs of skills this checkout ships or once shipped at paths no longer selected by metadata.
