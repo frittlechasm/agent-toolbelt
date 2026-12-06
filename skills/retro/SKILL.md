@@ -18,6 +18,7 @@ Inventory instructions and installed skills only when recommending changes to th
 ## Collect and summarize
 
 Find history roots on each machine, including native Windows and WSL profiles when both exist.
+The collector reports Claude `projects/` and each discovered Codex directory, `sessions/` and `archived_sessions/`.
 Collect each root once. Combine the normalized events and collection logs, then use the summarizer for selection, coverage, and usage.
 Check that every discovered root appears in the summary's `coverage.roots`.
 Keep audit files in a private temporary directory and remove it afterward:
@@ -52,7 +53,7 @@ python3 <skill-dir>/scripts/summarize_history.py "$audit_dir/history.jsonl" \
 
 - Classify each issue as a model error, navigation or doc gap, user refinement, tool failure, or permission gate.
 - A repeated pattern needs two independent user interactions. How often a prompt appears is not how often something failed.
-- Check `message_origin`. Injected content and tool wrappers are not evidence. Scheduled and sub-agent prompts are not human corrections.
+- Check `message_origin`. Exclude injected content, T3 relays, scheduled prompts, and sub-agent prompts from human correction counts.
   Unknown origin does not prove human feedback, and prompt wording does not prove delegated execution.
   Delegated work can support a finding; later human follow-ups are direct evidence.
 - Ignore duplicate snapshots and forks, but keep independent runs even when their prompts match.

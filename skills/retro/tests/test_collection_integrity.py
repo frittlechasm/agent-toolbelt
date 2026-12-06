@@ -67,6 +67,20 @@ class CollectionIntegrityTests(unittest.TestCase):
             ("Scheduled automation execution.\nRun the synthetic task.", "scheduled"),
             ("Explicitly forwarded scheduled automation trigger for 2026-10-01.", "scheduled"),
             ("Forwarded scheduled automation trigger for 2026-10-01.", "scheduled"),
+            (
+                '[T3 Code: scheduled task "fixture" sent this prompt, not the user typing in this chat.]\n\nRun the task.',
+                "scheduled",
+            ),
+            ('[T3 Code: the agent in T3 thread "fixture" sent this message, not the user.]\n\nContinue.', "relay"),
+            (
+                '[T3 Code: the agent in T3 thread "fixture" on linked environment "remote" '
+                'sent this message, not the user.]\n\nContinue.',
+                "relay",
+            ),
+            (
+                "[T3 Code: this message came through T3 Code's tools, not from the user typing in this chat.]\n\nContinue.",
+                "relay",
+            ),
             ("Act as the review sub-agent for this task.", "reviewer_prompt"),
             ("Act as a reviewer sub-agent for this task.", "reviewer_prompt"),
             ("Act as the test sub-agent for this task.", "delegate_prompt"),
@@ -104,6 +118,8 @@ class CollectionIntegrityTests(unittest.TestCase):
             "Act as the reviewer for this task.",
             "Harness correction needs a regression test.",
             "Side chat:\nWhy did the previous command use the wrong remote?",
+            'Explain this wrapper:\n[T3 Code: scheduled task "fixture" sent this prompt, not the user typing in this chat.]',
+            '[T3 Code: scheduled task "fixture" sent this prompt, not the user typing in this chat.] What does this mean?',
         ]
         records = self.collect_user_texts("codex", texts, "cli")
         self.assertEqual(texts, [r["text"] for r in records])
@@ -157,6 +173,43 @@ class CollectionIntegrityTests(unittest.TestCase):
         self.assertFalse(diagnostics["complete"])
         self.assertEqual("PermissionError", diagnostics["issues"][0]["error"])
         self.assertNotIn("synthetic-secret", json.dumps(diagnostics))
+
+    def test_active_and_archived_sessions_share_deduplication_and_report_coverage(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            shared = user_event("Copied across roots", "shared")
+            for name, events in (
+                ("sessions", [shared, user_event("Active only", "active")]),
+                ("archived_sessions", [shared, user_event("Archive only", "archive")]),
+            ):
+                folder = root / name
+                folder.mkdir()
+                (folder / "task.jsonl").write_text("\n".join(map(json.dumps, events)))
+            args = SimpleNamespace(machine="fixture", agent="codex", claude_root="unused", codex_root=str(root))
+            stderr = io.StringIO()
+            with redirect_stderr(stderr):
+                records = collector.collect_local(args)
+
+        self.assertEqual(["Copied across roots", "Active only", "Archive only"], [r["text"] for r in records])
+        self.assertEqual("archived_sessions/task.jsonl", records[-1]["session_path"])
+        diagnostics = [json.loads(line) for line in stderr.getvalue().splitlines()]
+        self.assertEqual(["sessions", "archived_sessions"], [Path(d["root"]).name for d in diagnostics])
+        self.assertTrue(all(d["complete"] and d["files_seen"] == d["files_read"] == 1 for d in diagnostics))
+
+    def test_archive_only_profile_is_complete(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            archive = root / "archived_sessions"
+            archive.mkdir()
+            args = SimpleNamespace(machine="fixture", agent="codex", claude_root="unused", codex_root=str(root))
+            stderr = io.StringIO()
+            with redirect_stderr(stderr):
+                self.assertEqual([], collector.collect_local(args))
+
+        diagnostics = [json.loads(line) for line in stderr.getvalue().splitlines()]
+        self.assertEqual(1, len(diagnostics))
+        self.assertEqual("archived_sessions", Path(diagnostics[0]["root"]).name)
+        self.assertTrue(diagnostics[0]["complete"])
 
     def test_successful_remote_collection_preserves_redacted_diagnostics(self):
         result = SimpleNamespace(returncode=0, stdout=b'{"record_type":"message"}\n', stderr=b'collection warning: password would be synthetic-secret\n')

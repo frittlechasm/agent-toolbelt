@@ -68,6 +68,11 @@ SCHEDULED_PROMPT = re.compile(
     r"|(?:Explicitly )?forwarded scheduled automation trigger for\b)",
     re.IGNORECASE,
 )
+T3_SCHEDULED_HEADER = re.compile(r'\[T3 Code: scheduled task "[^"]+" sent this prompt, not the user typing in this chat\.\]')
+T3_AGENT_RELAY_HEADER = re.compile(
+    r'\[T3 Code: the agent in T3 thread "[^"]+"(?: on linked environment "[^"]+")? sent this message, not the user\.\]'
+)
+T3_TOOL_RELAY_HEADER = "[T3 Code: this message came through T3 Code's tools, not from the user typing in this chat.]"
 REVIEWER_PROMPT = re.compile(r"\AAct as (?:(?:a|the) )?review(?:er)? sub-agent\b", re.IGNORECASE)
 DELEGATE_PROMPT = re.compile(
     r"\AAct as (?:(?:an?|the) )?(?:test|implementation|design) sub-agent\b", re.IGNORECASE,
@@ -339,10 +344,30 @@ def collect_claude(root: Path, machine: str, diagnostics: dict | None = None) ->
     return deduplicate_usage_records(records)
 
 
-def collect_codex(root: Path, machine: str, diagnostics: dict | None = None) -> list[dict]:
+def codex_history_directories(root: Path) -> list[Path]:
+    directories = []
+    for name in ("sessions", "archived_sessions"):
+        directory = root / name
+        try:
+            directory.lstat()
+        except FileNotFoundError:
+            continue
+        except OSError:
+            # Let history_files report an inaccessible directory.
+            pass
+        directories.append(directory)
+    return directories or [root / "sessions"]
+
+
+def collect_codex(root: Path, machine: str, diagnostics: dict[Path, dict] | None = None) -> list[dict]:
     records = []
-    sessions = root / "sessions"
-    for path in history_files(sessions, diagnostics):
+    reports = diagnostics if diagnostics is not None else dict.fromkeys(codex_history_directories(root))
+    sources = (
+        (path, report)
+        for directory, report in reports.items()
+        for path in history_files(directory, report)
+    )
+    for path, report in sources:
         delegated = False
         current_model = None
         thread_id = None
@@ -356,7 +381,7 @@ def collect_codex(root: Path, machine: str, diagnostics: dict | None = None) -> 
         response_usage_records = []
         legacy_usage_records = []
         seen_legacy_snapshots = set()
-        for line_number, item in read_jsonl(path, diagnostics):
+        for line_number, item in read_jsonl(path, report):
             payload = item.get("payload")
             if not isinstance(payload, dict):
                 continue
@@ -503,12 +528,15 @@ def mark_message_origins(records: list[dict]) -> None:
         if record.get("record_type") != "message":
             continue
         text = record.get("text", "").lstrip()
+        header = text.partition("\n")[0].rstrip("\r")
         if record.get("role") != "user":
             origin = "assistant"
         elif record.get("injected"):
             origin = "injected"
-        elif SCHEDULED_PROMPT.match(text):
+        elif T3_SCHEDULED_HEADER.fullmatch(header) or SCHEDULED_PROMPT.match(text):
             origin = "scheduled"
+        elif T3_AGENT_RELAY_HEADER.fullmatch(header) or header == T3_TOOL_RELAY_HEADER:
+            origin = "relay"
         elif record.get("delegated"):
             origin = "delegated"
         elif REVIEWER_PROMPT.match(text):
@@ -734,23 +762,31 @@ def filter_time_range(
     return result
 
 
+def collection_diagnostics(machine: str, agent: str, directory: Path) -> dict:
+    return {
+        "record_type": "collection_diagnostics", "machine": machine, "agent": agent,
+        "root": str(directory), "complete": True, "files_seen": 0, "files_read": 0,
+        "invalid_records": 0, "issues": [],
+    }
+
+
 def collect_local(args: argparse.Namespace) -> list[dict]:
     machine = args.machine or socket.gethostname().split(".")[0]
     records = []
-    for agent, root_value, collector in (
-        ("claude", args.claude_root, collect_claude),
-        ("codex", args.codex_root, collect_codex),
-    ):
-        if args.agent not in {"all", agent}:
-            continue
-        root = Path(root_value).expanduser()
-        diagnostics = {
-            "record_type": "collection_diagnostics", "machine": machine, "agent": agent,
-            "root": str(root), "complete": True, "files_seen": 0, "files_read": 0,
-            "invalid_records": 0, "issues": [],
-        }
-        records.extend(collector(root, machine, diagnostics))
+    if args.agent in {"all", "claude"}:
+        root = Path(args.claude_root).expanduser()
+        diagnostics = collection_diagnostics(machine, "claude", root / "projects")
+        records.extend(collect_claude(root, machine, diagnostics))
         print(redact(json.dumps(diagnostics, ensure_ascii=False)), file=sys.stderr)
+    if args.agent in {"all", "codex"}:
+        root = Path(args.codex_root).expanduser()
+        diagnostics_by_directory = {
+            directory: collection_diagnostics(machine, "codex", directory)
+            for directory in codex_history_directories(root)
+        }
+        records.extend(collect_codex(root, machine, diagnostics_by_directory))
+        for diagnostics in diagnostics_by_directory.values():
+            print(redact(json.dumps(diagnostics, ensure_ascii=False)), file=sys.stderr)
     return records
 
 
