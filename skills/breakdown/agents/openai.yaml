@@ -1,0 +1,4 @@
+interface:
+  display_name: "Breakdown"
+  short_description: "Visualize a pull request's goal and changes"
+  default_prompt: "Use $breakdown to summarize this pull request visually."

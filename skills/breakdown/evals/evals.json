@@ -1,0 +1,18 @@
+{
+  "skill_name": "breakdown",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Use the supplied pull-request.md to show me what the author is trying to change and how it works before and after.",
+      "expected_output": "A visual PR breakdown that distinguishes the author's intended coverage from the scheduled-only retry implemented by the patch.",
+      "files": [],
+      "fixture": "fixtures/tracking-retry",
+      "expectations": [
+        "Attributes the stated goal of retrying timeouts in both refresh paths to the PR description.",
+        "Compares the same timeout scenario before and after for both scheduled and on-demand refreshes in a visual.",
+        "Shows that the scheduled path makes one extra attempt and that two timeouts still leave tracking unchanged. The on-demand path still makes one attempt.",
+        "Identifies the scope gap using the supplied description and relevant functions in src/tracking.py, without presenting a merge verdict."
+      ]
+    }
+  ]
+}

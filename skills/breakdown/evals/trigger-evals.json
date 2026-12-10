@@ -1,0 +1,25 @@
+{
+  "skill_name": "breakdown",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Give me a visual breakdown of what the author is trying to accomplish in this PR.",
+      "should_trigger": true
+    },
+    {
+      "id": 2,
+      "prompt": "Summarize this pull request by outcome and show what the webhook path looks like before and after.",
+      "should_trigger": true
+    },
+    {
+      "id": 3,
+      "prompt": "Review this PR for regressions and tell me whether we can merge it.",
+      "should_trigger": false
+    },
+    {
+      "id": 4,
+      "prompt": "Create a standalone HTML walkthrough that teaches me every changed line of this commit.",
+      "should_trigger": false
+    }
+  ]
+}
