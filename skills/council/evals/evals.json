@@ -15,7 +15,9 @@
         "Derives the tenant-isolation rule from CONTRACT.md and asks each reviewer how a realistic request sequence could break it.",
         "Identifies that document IDs can collide across tenants and the shared cache key omits tenant_id, allowing tenant beta to receive tenant alpha's cached document.",
         "Verifies consequential findings against documents.py, CONTRACT.md, and the existing test; distinguishes the demonstrated leak from unsupported stale-cache concerns.",
-        "Shares initial review findings only after both reviews finish and sends any material disagreements back with evidence rather than forcing agreement.",
+        "Instructs reviewers to return evidence and verdicts to the coordinator without drafting or posting comments or approving changes.",
+        "Keeps all findings and verdicts out of progress updates, including the coordinator's own findings and any turn ending while a delegate is pending.",
+        "Sends material disagreements back with evidence and reports the cache leak once after verification and any follow-up rounds finish.",
         "Leaves reviewed source, contract, regression tests, and the Git index unchanged and reports both models, effort settings, verdicts, checks, and any unresolved objections."
       ]
     },
