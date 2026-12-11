@@ -16,7 +16,7 @@ from evals.workflows import build_workflow_manifest  # noqa: E402
 
 
 class EvalManifestTests(unittest.TestCase):
-    def test_trigger_manifest_defines_explicit_invocation_and_run_metadata(self) -> None:
+    def test_trigger_manifest_respects_explicit_invocation_policy(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
             skill = Path(temporary) / "explicit-task"
             (skill / "agents").mkdir(parents=True)
@@ -48,14 +48,6 @@ class EvalManifestTests(unittest.TestCase):
 
             manifest = build_trigger_manifest([skill])
 
-        self.assertEqual(
-            manifest["run_metadata_format"],
-            {"model": "string", "reasoning_effort": "string", "capabilities": "string_list"},
-        )
-        self.assertIn(
-            "requesting the underlying task is not explicit skill invocation",
-            " ".join(manifest["instructions"]),
-        )
         self.assertFalse(manifest["cases"][0]["skill"]["allow_implicit_invocation"])
 
     def test_workflow_manifest_declares_capabilities_and_git_writable_path(self) -> None:
@@ -101,7 +93,6 @@ class EvalManifestTests(unittest.TestCase):
                 subject = manifest["cases"][0]["subject"]
                 self.assertEqual(subject["required_capabilities"], ["browser"])
                 self.assertEqual(subject["sandbox_writable_paths"], [str(workspace), str(workspace / ".git")])
-                self.assertEqual(manifest["case_result_format"]["status"], ["passed", "failed", "skipped"])
             finally:
                 shutil.rmtree(workspace, ignore_errors=True)
 

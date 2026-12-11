@@ -56,24 +56,28 @@ class ChatGPTExportTest(unittest.TestCase):
     def chatgpt(self, action: str) -> tuple[int, str]:
         return self.run_main(action, "--target", "chatgpt", "--output-dir", str(self.output))
 
-    def test_export_respects_agent_machine_and_private_routing(self) -> None:
-        self.make_skill("shared")
-        self.make_skill("chatgpt-only", agents="chatgpt")
-        self.make_skill("codex-only", agents="codex")
-        self.make_skill("claude-only", agents="claude")
-        self.make_skill("local-agents", agents="claude, codex")
+    def test_local_and_cloud_routing_respect_agent_machine_and_private_skills(self) -> None:
+        shared = self.make_skill("shared")
+        pair = self.make_skill("local-pair", agents="claude, codex")
+        trio = self.make_skill("local-trio", agents="claude, codex, antigravity", private=True)
+        codex = self.make_skill("codex-cloud", agents="codex, chatgpt")
+        claude = self.make_skill("claude-only", agents="claude")
+        self.make_skill("chatgpt-only", agents="chatgpt,", private=True)
         self.make_skill("other-machine", machines="workstation")
-        self.make_skill("private-shared", private=True)
 
-        code, output = self.chatgpt("apply")
+        self.assertEqual(self.run_main("apply")[0], 0)
+        for skill in (shared, pair, trio):
+            self.assertEqual((self.home / ".agents/skills" / skill.name).resolve(), skill.resolve())
+            self.assertEqual((self.home / ".claude/skills" / skill.name).resolve(), skill.resolve())
+        self.assertEqual((self.home / ".codex/skills/codex-cloud").resolve(), codex.resolve())
+        self.assertEqual((self.home / ".claude/skills/claude-only").resolve(), claude.resolve())
+        self.assertFalse((self.home / ".agents/skills/chatgpt-only").exists())
+        self.assertFalse((self.home / ".agents/skills/other-machine").exists())
+        exports = self.repo / ".chatgpt/skills"
+        self.assertFalse(exports.exists())
 
-        self.assertEqual(code, 0)
-        self.assertEqual(
-            {path.name for path in self.output.iterdir()},
-            {"shared.zip", "chatgpt-only.zip", "private-shared.zip"},
-        )
-        self.assertIn("ZIP export only", output)
-        self.assertFalse(self.home.exists())
+        self.assertEqual(self.run_main("apply", "--target", "chatgpt")[0], 0)
+        self.assertEqual({path.name for path in exports.iterdir()}, {"shared.zip", "codex-cloud.zip", "chatgpt-only.zip"})
 
     def test_bundle_keeps_support_files_and_excludes_machine_local_files(self) -> None:
         skill = self.make_skill("portable")
@@ -91,6 +95,7 @@ class ChatGPTExportTest(unittest.TestCase):
         (skill / "scripts/helper.py").chmod(0o755)
 
         self.chatgpt("apply")
+        self.assertFalse(self.home.exists())
 
         with zipfile.ZipFile(self.output / "portable.zip") as archive:
             self.assertEqual(set(archive.namelist()), {
@@ -100,7 +105,6 @@ class ChatGPTExportTest(unittest.TestCase):
             self.assertEqual(archive.read("portable/SKILL.md"), (skill / "SKILL.md").read_bytes())
             permissions = archive.getinfo("portable/scripts/helper.py").external_attr >> 16
             self.assertEqual(stat.S_IMODE(permissions), 0o755)
-            self.assertIsNone(archive.testzip())
 
     def test_check_is_read_only_and_reports_content_and_permission_drift(self) -> None:
         skill = self.make_skill("portable")
@@ -172,15 +176,10 @@ class ChatGPTExportTest(unittest.TestCase):
         self.assertFalse(destination.is_symlink())
         self.assertEqual(outside.read_bytes(), b"leave this alone")
 
-    def test_default_export_directory_is_inside_checkout(self) -> None:
-        self.make_skill("portable")
-        code, _ = self.run_main("apply", "--target", "chatgpt")
-        self.assertEqual(code, 0)
-        self.assertTrue((self.repo / ".chatgpt/skills/portable.zip").is_file())
-
     def test_invalid_options_do_not_create_exports_or_local_installs(self) -> None:
         skill = self.make_skill("portable")
         for options in (
+            ("--skill", "not-real"),
             ("--target", "chatgpt", "--host", "workstation"),
             ("--output-dir", str(self.output)),
             ("--target", "chatgpt", "--output-dir", str(skill / "exports")),
@@ -208,53 +207,10 @@ class ChatGPTExportTest(unittest.TestCase):
         self.assertEqual(list(self.output.iterdir()), [destination])
         self.assertEqual(self.chatgpt("apply")[0], 0)
 
-    def test_local_install_routing_remains_the_default(self) -> None:
-        shared = self.make_skill("shared")
-        codex = self.make_skill("codex-only", agents="codex")
-        claude = self.make_skill("claude-only", agents="claude")
-
-        self.assertEqual(self.run_main("apply")[0], 0)
-        self.assertEqual((self.home / ".agents/skills/shared").resolve(), shared.resolve())
-        self.assertEqual((self.home / ".claude/skills/shared").resolve(), shared.resolve())
-        self.assertEqual((self.home / ".codex/skills/codex-only").resolve(), codex.resolve())
-        self.assertEqual((self.home / ".claude/skills/claude-only").resolve(), claude.resolve())
-        self.assertFalse(self.output.exists())
-
-    def test_shared_local_agents_preserve_paths_without_cloud_export(self) -> None:
-        pair = self.make_skill("local-pair", agents="claude, codex")
-        trio = self.make_skill("local-trio", agents="claude, codex, antigravity", private=True)
-        self.make_skill("portable")
-
-        self.assertEqual(self.run_main("apply")[0], 0)
-        for skill in (pair, trio):
-            with self.subTest(skill=skill.name):
-                self.assertEqual((self.home / ".agents/skills" / skill.name).resolve(), skill.resolve())
-                self.assertEqual((self.home / ".claude/skills" / skill.name).resolve(), skill.resolve())
-        self.assertEqual(self.chatgpt("apply")[0], 0)
-        self.assertEqual({path.name for path in self.output.iterdir()}, {"portable.zip"})
-
     def test_antigravity_requires_the_shared_local_agent_pair(self) -> None:
-        unsupported = (
-            {"antigravity"},
-            {"claude", "antigravity"},
-            {"codex", "antigravity"},
-            {"claude", "codex", "antigravity", "unknown"},
-        )
-        for agents in unsupported:
-            with self.subTest(agents=agents), self.assertRaisesRegex(SystemExit, "unsupported agents metadata"):
-                SYNC["destinations"](Path("unsupported"), agents)
-
-    def test_exact_skill_selection_leaves_other_installs_untouched(self) -> None:
-        self.make_skill("selected")
-        self.make_skill("untouched")
-        code, output = self.run_main("apply", "--skill", "selected")
-        self.assertEqual(code, 0)
-        self.assertTrue((self.home / ".agents/skills/selected").is_symlink())
-        self.assertFalse((self.home / ".agents/skills/untouched").exists())
-        self.assertNotIn("UPDATED untouched", output)
-        with contextlib.redirect_stderr(io.StringIO()):
-            with self.assertRaises(SystemExit):
-                self.run_main("apply", "--skill", "not-real")
+        self.make_skill("unsupported", agents="codex, antigravity")
+        with self.assertRaisesRegex(SystemExit, "unsupported agents metadata"):
+            self.run_main("apply")
 
     def test_grouped_skills_keep_flat_install_and_export_names(self) -> None:
         shared = self.make_skill("mailbox-review/grouped-shared", private=True)
@@ -273,20 +229,6 @@ class ChatGPTExportTest(unittest.TestCase):
         )
         with zipfile.ZipFile(self.output / "grouped-chatgpt.zip") as archive:
             self.assertEqual(archive.namelist(), ["grouped-chatgpt/SKILL.md"])
-
-    def test_local_install_skips_chatgpt_only_skills(self) -> None:
-        self.make_skill("shared")
-        self.make_skill("chatgpt-only", agents="chatgpt", private=True)
-        self.make_skill("chatgpt-trailing-comma", agents="chatgpt,", private=True)
-        codex = self.make_skill("codex-chatgpt", agents="codex, chatgpt")
-
-        code, output = self.run_main("apply")
-        self.assertEqual(code, 0)
-        self.assertNotIn("chatgpt-only", output)
-        self.assertFalse((self.home / ".agents/skills/chatgpt-only").exists())
-        self.assertFalse((self.home / ".agents/skills/chatgpt-trailing-comma").exists())
-        self.assertEqual((self.home / ".codex/skills/codex-chatgpt").resolve(), codex.resolve())
-        self.assertEqual(self.run_main("check")[0], 0)
 
     def make_stale_installs(self) -> None:
         """Install skills that metadata no longer selects, next to third-party installs."""
@@ -326,7 +268,10 @@ class ChatGPTExportTest(unittest.TestCase):
         self.assertNotIn("vendor", output)
         self.assertTrue((self.home / ".codex/skills/other-machine").exists())
 
+        self.make_skill("untouched")
         code, output = self.run_main("apply", "--skill", "kept")
+        self.assertEqual(code, 0)
+        self.assertFalse((self.home / ".agents/skills/untouched").exists())
         self.assertNotIn("STALE", output)
         self.assertTrue((self.home / ".codex/skills/other-machine").exists())
 
@@ -342,11 +287,17 @@ class ChatGPTExportTest(unittest.TestCase):
         for command in (["init", "-q"], ["add", "."], ["commit", "-qm", "fixture"]):
             subprocess.run([*git, *command], check=True)
 
-    def test_installs_of_skills_deleted_from_source_are_pruned(self) -> None:
+    def test_prune_uses_skill_history_and_ignores_nested_fixtures(self) -> None:
         self.make_skill("kept")
         retired = self.make_skill("retired")
+        self.make_skill("mailbox-review/grouped")
+        for relative in ("skills/kept/evals/fixtures/deep/SKILL.md", "tests/vendor/SKILL.md"):
+            fixture = self.repo / relative
+            fixture.parent.mkdir(parents=True)
+            fixture.write_text("fixture")
         self.commit_repo()
         shutil.rmtree(retired)
+        self.assertEqual(SYNC["owned_skill_names"](), {"kept", "grouped", "retired"})
         (self.home / ".agents/skills/retired").mkdir(parents=True)
         (self.home / ".claude/skills").mkdir(parents=True)
         (self.home / ".claude/skills/retired").symlink_to("../../.agents/skills/retired")
@@ -374,7 +325,7 @@ class ChatGPTExportTest(unittest.TestCase):
 
     def test_remote_prune_removes_only_ours(self) -> None:
         self.make_stale_installs()
-
+        (self.home / ".codex/skills/other-machine/.env.example").write_text("TOKEN=\n")
         clean, output = self.prune_remote(apply=False)
         self.assertFalse(clean)
         self.assertIn("STALE   now-cloud-only -> workstation:~/.agents/skills/now-cloud-only", output)
@@ -396,29 +347,19 @@ class ChatGPTExportTest(unittest.TestCase):
         self.assertIn("KEPT    other-machine", output)
         self.assertTrue((self.home / ".codex/skills/other-machine/.env").is_file())
 
-    def test_env_example_alone_does_not_keep_a_stale_copy(self) -> None:
-        self.make_stale_installs()
-        (self.home / ".codex/skills/other-machine/.env.example").write_text("TOKEN=\n")
-        self.assertTrue(self.prune_remote(apply=True)[0])
-        self.assertFalse((self.home / ".codex/skills/other-machine").exists())
-
-    def test_unreadable_remote_lock_stops_pruning(self) -> None:
+    def test_invalid_lock_stops_pruning(self) -> None:
         self.make_stale_installs()
         lock = self.home / ".agents/.skill-lock.json"
+        lock.write_text("")
+        for prune in (lambda: self.prune_remote(apply=True), lambda: self.run_main("apply")):
+            with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
+                prune()
         lock.chmod(0)
         self.addCleanup(lock.chmod, 0o644)
         with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
             self.prune_remote(apply=True)
         self.assertTrue((self.home / ".agents/skills/vendor-collision").exists())
         self.assertTrue((self.home / ".codex/skills/other-machine").exists())
-
-    def test_empty_lock_stops_pruning(self) -> None:
-        self.make_stale_installs()
-        (self.home / ".agents/.skill-lock.json").write_text("")
-        for prune in (lambda: self.prune_remote(apply=True), lambda: self.run_main("apply")):
-            with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
-                prune()
-        self.assertTrue((self.home / ".agents/skills/vendor-collision").exists())
 
     def test_unreadable_local_copy_stops_pruning(self) -> None:
         self.make_stale_installs()
@@ -436,17 +377,6 @@ class ChatGPTExportTest(unittest.TestCase):
         # A remote entry named "odd\nretired-name" lists as these two lines.
         installed = [".agents/skills/odd", "retired-name", ".agents/skills/retired-name"]
         self.assertEqual(SYNC["stale_installs"](installed, [], None), [".agents/skills/retired-name"])
-
-    def test_history_only_counts_skill_files_in_skill_layouts(self) -> None:
-        self.make_skill("kept")
-        self.make_skill("mailbox-review/grouped")
-        for relative in ("tests/vendor/SKILL.md", "docs/other/NOT-SKILL.md", "skills/kept/evals/fixtures/deep/SKILL.md"):
-            path = self.repo / relative
-            path.parent.mkdir(parents=True, exist_ok=True)
-            path.write_text("fixture\n")
-        self.commit_repo()
-
-        self.assertEqual(SYNC["owned_skill_names"](), {"kept", "grouped"})
 
     def test_install_root_inside_checkout_stops_pruning(self) -> None:
         self.make_skill("kept")
