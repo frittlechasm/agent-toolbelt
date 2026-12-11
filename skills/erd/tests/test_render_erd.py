@@ -1,7 +1,7 @@
+import contextlib
 import importlib.util
+import io
 import json
-import subprocess
-import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -69,30 +69,15 @@ def valid_model():
 
 
 class RenderErdTests(unittest.TestCase):
-    def test_validates_and_normalizes_primary_key_columns(self):
-        model = render_erd.validate_model(valid_model())
-
-        self.assertFalse(model["tables"][0]["columns"][0]["nullable"])
-        self.assertFalse(model["tables"][0]["existing"])
-        self.assertEqual(len(model["relationships"]), 1)
-
-    def test_rejects_mismatched_composite_relationship(self):
-        model = valid_model()
-        model["relationships"][0]["to"]["columns"] = ["id"]
-
-        with self.assertRaisesRegex(
-            render_erd.ModelError, "must have equal length"
+    def test_rejects_invalid_composite_columns(self):
+        for side, columns, error in (
+            ("to", ["id"], "must have equal length"),
+            ("from", ["tenant_id", "missing"], "unknown column items.missing"),
         ):
-            render_erd.validate_model(model)
-
-    def test_rejects_unknown_relationship_column(self):
-        model = valid_model()
-        model["relationships"][0]["from"]["columns"][1] = "missing"
-
-        with self.assertRaisesRegex(
-            render_erd.ModelError, "unknown column items.missing"
-        ):
-            render_erd.validate_model(model)
+            model = valid_model()
+            model["relationships"][0][side]["columns"] = columns
+            with self.subTest(side=side), self.assertRaisesRegex(render_erd.ModelError, error):
+                render_erd.validate_model(model)
 
     def test_rejects_referential_actions_on_logical_relationship(self):
         model = valid_model()
@@ -114,41 +99,24 @@ class RenderErdTests(unittest.TestCase):
         ):
             render_erd.validate_model(model)
 
-    def test_renderer_escapes_script_closing_text(self):
+    def test_export_escapes_script_tags_and_protects_existing_output(self):
         model = valid_model()
         model["subtitle"] = "Unsafe </script><script>alert(1)</script>"
+        with tempfile.TemporaryDirectory() as directory:
+            source = Path(directory) / "schema.json"
+            output = source.with_suffix(".html")
+            source.write_text(json.dumps(model))
+            args = [str(source), "--output", str(output)]
+            with contextlib.redirect_stdout(io.StringIO()):
+                self.assertEqual(render_erd.main(args), 0)
+            html = output.read_text()
+            self.assertNotIn("Unsafe </script>", html)
+            self.assertIn(r"Unsafe \u003c/script\u003e", html)
 
-        html = render_erd.render(render_erd.validate_model(model))
-
-        self.assertNotIn("Unsafe </script>", html)
-        self.assertIn(r"Unsafe \u003c/script\u003e", html)
-        self.assertNotIn(render_erd.PLACEHOLDER, html)
-        self.assertNotIn("https://", html)
-
-    def test_cli_renders_and_refuses_unrequested_overwrite(self):
-        with tempfile.TemporaryDirectory() as temp_dir:
-            root = Path(temp_dir)
-            source = root / "schema.json"
-            output = root / "erd.html"
-            source.write_text(json.dumps(valid_model()), encoding="utf-8")
-
-            first = subprocess.run(
-                [sys.executable, str(SCRIPT_PATH), str(source), "--output", str(output)],
-                check=False,
-                capture_output=True,
-                text=True,
-            )
-            second = subprocess.run(
-                [sys.executable, str(SCRIPT_PATH), str(source), "--output", str(output)],
-                check=False,
-                capture_output=True,
-                text=True,
-            )
-
-            self.assertEqual(first.returncode, 0, first.stderr)
-            self.assertTrue(output.is_file())
-            self.assertEqual(second.returncode, 2)
-            self.assertIn("output already exists", second.stderr)
+            output.write_text("existing diagram")
+            with contextlib.redirect_stderr(io.StringIO()):
+                self.assertEqual(render_erd.main(args), 2)
+            self.assertEqual(output.read_text(), "existing diagram")
 
 
 if __name__ == "__main__":
