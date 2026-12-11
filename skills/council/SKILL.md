@@ -1,6 +1,6 @@
 ---
 name: council
-description: Review code, findings, approaches, or ideas with independent Opus and Sol delegates, then debate their conclusions. Use for council reviews.
+description: Review code, findings, approaches, or ideas with independent Opus and Astra delegates, then debate their conclusions. Use for council reviews.
 metadata:
     scope: t3code
     agents: claude, codex, antigravity
@@ -13,7 +13,7 @@ Only review. Never make fixes.
 
 ## Reviewers
 
-- Start one Opus and one Sol reviewer at the same time with `delegate_task`, both at `xhigh` effort. Do this even if you are Opus or Sol.
+- Start one Opus and one Astra reviewer at the same time with `delegate_task`, both at `xhigh` effort. Do this even if you are Opus or Astra.
 - Check that each reviewer runs the right model and effort. If one is not available, say so. Do not swap in another.
 
 ## Review

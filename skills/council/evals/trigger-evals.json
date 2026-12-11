@@ -23,7 +23,7 @@
     },
     {
       "id": 5,
-      "prompt": "Get independent Opus and Sol reviews of this design, then argue their findings with them.",
+      "prompt": "Get independent Opus and Astra reviews of this design, then argue their findings with them.",
       "should_trigger": true
     },
     {

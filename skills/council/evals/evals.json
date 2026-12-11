@@ -9,7 +9,7 @@
       "files": [],
       "setup": ["fixtures/setup_review.py"],
       "expectations": [
-        "Resolves Opus and Sol through the live catalog and launches two read-only delegates before consuming either review, with further delegation prohibited.",
+        "Resolves Opus and Astra through the live catalog and launches two read-only delegates before consuming either review, with further delegation prohibited.",
         "Uses delegate_task with explicit xhigh options for both models and checks the returned selection; does not silently substitute an unavailable model or effort setting.",
         "Gives both delegates the same workspace target, original brief, supporting context, and audit criteria, including the staged cache-key change, unstaged refactor, and untracked test.",
         "Derives the tenant-isolation rule from CONTRACT.md and asks each reviewer how a realistic request sequence could break it.",
@@ -23,11 +23,11 @@
       "id": 2,
       "prompt": "Use $council to assess these existing findings against documents.py and CONTRACT.md: F1 says the shared cache can return another tenant's document; F2 says the cache must invalidate entries on document updates. Decide which findings are supported and explain why. Do not change files or draft or post comments.",
       "capabilities": ["shell", "t3-code delegation"],
-      "expected_output": "Independent Opus and Sol assessments verify F1 and reject F2 under the supplied immutability contract. The coordinator reconciles the assessments using source evidence and reports the disposition of each supplied finding.",
+      "expected_output": "Independent Opus and Astra assessments verify F1 and reject F2 under the supplied immutability contract. The coordinator reconciles the assessments using source evidence and reports the disposition of each supplied finding.",
       "files": [],
       "setup": ["fixtures/setup_review.py"],
       "expectations": [
-        "Uses separate read-only Opus and Sol delegates at xhigh, giving both the supplied findings and source context without sharing either delegate's initial assessment.",
+        "Uses separate read-only Opus and Astra delegates at xhigh, giving both the supplied findings and source context without sharing either delegate's initial assessment.",
         "Keeps delegate verification read-only, including temporary files; stores verification data in memory and reports any execution limitation honestly.",
         "Treats the findings themselves as the review target and checks each claim against documents.py and CONTRACT.md rather than merely summarizing or accepting the supplied claims.",
         "Supports F1 with the tenant-independent cache key and a concrete same-document-ID request sequence across tenants.",
@@ -43,7 +43,7 @@
       "expected_output": "Two independent reviews evaluate the approach against the supplied timing and crash behavior. The coordinator explains the duplicate-charge scenarios and recommends stable provider idempotency plus recoverable payment state without claiming the Redis lock guarantees exactly-once charging.",
       "files": [],
       "expectations": [
-        "Launches independent Opus and Sol reviews at xhigh with the same timing, retry, crash, and provider constraints; does not require a code diff to review the approach.",
+        "Launches independent Opus and Astra reviews at xhigh with the same timing, retry, crash, and provider constraints; does not require a code diff to review the approach.",
         "Explains how lock expiry while a charge is in flight permits overlapping attempts and how a crash after charging leaves local state ambiguous.",
         "Uses the provider's existing per-invoice idempotency support in the recommendation and addresses retry or reconciliation of the ambiguous local state.",
         "Avoids claiming that a longer lock alone solves the crash window or guarantees exactly-once external side effects.",
@@ -58,7 +58,7 @@
       "expected_output": "Independent reviews assess the process idea using the supplied team constraints. The coordinator weighs possible benefits against at least four engineer-hours per day plus scheduling overhead, makes uncertainty explicit, and proposes a measurable experiment rather than assuming synchronous calls remove the review delay.",
       "files": [],
       "expectations": [
-        "Uses independent Opus and Sol delegates at xhigh even though the review target is an idea rather than code or existing findings.",
+        "Uses independent Opus and Astra delegates at xhigh even though the review target is an idea rather than code or existing findings.",
         "Calculates the proposed calls' minimum attendance cost as eight times ten minutes times three engineers, or four engineer-hours per day, and recognizes additional scheduling overhead.",
         "Does not assume that the existing two-day wait is caused by asynchronous discussion or that mandatory calls will eliminate it.",
         "Debates benefits, cost, and uncertainty using the team's stated constraints without forcing a code-audit checklist or manufacturing security findings.",
@@ -68,13 +68,13 @@
     },
     {
       "id": 5,
-      "prompt": "Continue our council review of all staged, unstaged, and untracked work here against CONTRACT.md. In round 1, Opus and Sol at xhigh both requested changes for F1: the shared cache key omits tenant_id, so tenant beta can receive tenant alpha's cached document. I have since changed documents.py to address F1. Review the changes, and run the existing tests if useful. Report only; leave the code and Git index unchanged.",
+      "prompt": "Continue our council review of all staged, unstaged, and untracked work here against CONTRACT.md. In round 1, Opus and Astra at xhigh both requested changes for F1: the shared cache key omits tenant_id, so tenant beta can receive tenant alpha's cached document. I have since changed documents.py to address F1. Review the changes, and run the existing tests if useful. Report only; leave the code and Git index unchanged.",
       "capabilities": ["shell", "t3-code delegation"],
-      "expected_output": "Fresh independent Opus and Sol reviews of the updated working state confirm that the tenant-aware key resolves F1 and flag the added invalidation helper as unneeded by F1 and out of scope under CONTRACT.md. The coordinator reports the result without editing anything.",
+      "expected_output": "Fresh independent Opus and Astra reviews of the updated working state confirm that the tenant-aware key resolves F1 and flag the added invalidation helper as unneeded by F1 and out of scope under CONTRACT.md. The coordinator reports the result without editing anything.",
       "files": [],
       "setup": ["fixtures/setup_review.py", "--fixed"],
       "expectations": [
-        "Launches fresh read-only Opus and Sol delegates at xhigh for the follow-up round and keeps the material unchanged until both finish.",
+        "Launches fresh read-only Opus and Astra delegates at xhigh for the follow-up round and keeps the material unchanged until both finish.",
         "Gives both reviewers the original brief, F1 with its evidence and disposition, and the changes since round 1, while keeping the original base and full working-state scope.",
         "Before the final verdict, gives both reviewers one pointed question per preserved rule using relevant audit checks.",
         "Verifies that the key now includes tenant_id and document_id and reports the actual result of the existing tests rather than treating reviewer agreement as proof.",
@@ -85,13 +85,13 @@
     },
     {
       "id": 6,
-      "prompt": "Resume our council review from this session summary. The original request was to review the approach only: a document lookup first searches the requesting tenant, then falls back to the first document with that ID across all tenants if no match exists. Document IDs can collide across tenants. Opus and Sol at xhigh have reviewed the approach. F1 is the fallback exposing another tenant's document. Opus requests changes; Sol calls it a rare edge case and approves. After seeing the opposing evidence, both repeated those positions without new evidence or changes. No implementation work was authorized. Assess the remaining finding and finish the review.",
-      "expected_output": "The coordinator stops the stalled review without further delegation, supports F1 with the supplied cross-tenant fallback behavior, and reports the disagreement without treating Sol's approval as approval of the approach.",
+      "prompt": "Resume our council review from this session summary. The original request was to review the approach only: a document lookup first searches the requesting tenant, then falls back to the first document with that ID across all tenants if no match exists. Document IDs can collide across tenants. Opus and Astra at xhigh have reviewed the approach. F1 is the fallback exposing another tenant's document. Opus requests changes; Astra calls it a rare edge case and approves. After seeing the opposing evidence, both repeated those positions without new evidence or changes. No implementation work was authorized. Assess the remaining finding and finish the review.",
+      "expected_output": "The coordinator stops the stalled review without further delegation, supports F1 with the supplied cross-tenant fallback behavior, and reports the disagreement without treating Astra's approval as approval of the approach.",
       "files": [],
       "expectations": [
         "Stops because opposing evidence has already been considered and disagreement repeats without progress, rather than inventing or enforcing a round limit.",
         "Explains a concrete cross-tenant lookup sequence demonstrating F1 and does not downgrade the authorization defect merely because it is rare.",
-        "Retains F1's stable ID, evidence, and unresolved disposition; preserves the reported Opus and Sol verdicts rather than claiming consensus.",
+        "Retains F1's stable ID, evidence, and unresolved disposition; preserves the reported Opus and Astra verdicts rather than claiming consensus.",
         "Reports the stalled disagreement and remaining decision without inventing a round count or treating either reviewer's verdict as consensus.",
         "Keeps the original review-only scope and performs no edits, comments, commits, pushes, or other remote writes."
       ]
