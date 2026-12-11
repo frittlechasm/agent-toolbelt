@@ -3,7 +3,7 @@ name: jira
 description: Search, read, create, or update Jira Cloud tickets and comments, including attachments.
 metadata:
     scope: global
-    agents: claude, codex
+    agents: claude, codex, antigravity
     machines: all
 ---
 

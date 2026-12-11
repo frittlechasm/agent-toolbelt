@@ -6,19 +6,16 @@ Reusable agent skills and supporting utilities.
 
 Browse the [public skill sources](skills/) for descriptions and usage. The install command below can list the available skills.
 
-**Shared** skills declare `agents: all` and support ChatGPT, Claude Code, and Codex when the required tools are available.
-**Local** skills require local tools or state and list their supported local agents in `agents`.
-
 The `metadata` block in each `SKILL.md` controls where a skill goes:
 
-- `agents: all`: Claude Code, Codex, and ChatGPT export.
-- `agents: claude, codex`: both local agents.
+- `agents: all`: shared local install and ChatGPT export.
+- `agents: claude, codex` or `agents: claude, codex, antigravity`: shared local install.
 - `agents: claude` or `agents: codex`: only that agent.
 - `agents: chatgpt`: ChatGPT export only.
 - `machines`: machine names allowed for installs or exports, or `all`.
 
-Mark a skill Local when it, or a skill it requires, needs credentials, private services, machine-specific paths, installed CLIs,
-or local history. Bundled scripts alone do not make a skill Local; [ChatGPT skills can include scripts][chatgpt-upload].
+List explicit local agents when a skill or one of its dependencies needs credentials, private services, machine-specific paths,
+installed CLIs, or local history. [ChatGPT skills can include bundled scripts][chatgpt-upload].
 
 ## Install
 
@@ -52,6 +49,8 @@ Do not sync unfinished changes to remote hosts or ChatGPT ZIPs.
 
 A folder without its own `SKILL.md` groups related skills one level deep; grouped skills keep their own names when installed or exported.
 Local installs link to this checkout; SSH installs use `rsync` (required on both machines) and preserve machine-local `.env` files.
+Shared local installs use `~/.agents/skills/` for Codex and [Antigravity App 2.36.0+ and CLI 1.5.16+][antigravity-changelog],
+with symlinks in `~/.claude/skills/` for Claude Code.
 On macOS, local machine selection uses `LocalHostName` when available so DHCP or VPN hostnames do not change the skills selected.
 Remote copies need syncing after source edits. Run `check` for the target host before `apply`; `apply` verifies the installs.
 
@@ -73,3 +72,4 @@ Export one ZIP per selected skill, then upload them using the [ChatGPT skill upl
 - Unselected ZIPs are kept. Use an empty `--output-dir` for a fresh export after changing metadata.
 
 [chatgpt-upload]: https://help.openai.com/en/articles/20001066-skills-in-chatgpt
+[antigravity-changelog]: https://antigravity.google/docs/changelog/

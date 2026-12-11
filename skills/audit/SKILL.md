@@ -3,7 +3,7 @@ name: audit
 description: Review code or changes for blast radius, correctness, performance, and security. Not for simplification-only or visual UI critique.
 metadata:
     scope: global
-    agents: claude, codex
+    agents: claude, codex, antigravity
     machines: all
 ---
 

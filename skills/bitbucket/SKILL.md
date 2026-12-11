@@ -3,7 +3,7 @@ name: bitbucket
 description: Use only for any read-only interaction with a specific Bitbucket Cloud PR.
 metadata:
     scope: global
-    agents: claude, codex
+    agents: claude, codex, antigravity
     machines: all
 ---
 

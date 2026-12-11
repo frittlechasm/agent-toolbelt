@@ -3,7 +3,7 @@ name: retro
 description: Audit Claude and Codex history for issues, navigation friction, stale docs, usage, instruction drift, and reusable workflows across machines.
 metadata:
   scope: global
-  agents: claude, codex
+  agents: claude, codex, antigravity
   machines: all
 ---
 

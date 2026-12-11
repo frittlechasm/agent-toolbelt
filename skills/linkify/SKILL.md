@@ -3,7 +3,7 @@ name: linkify
 description: Use to format repository and Jira links when a response cites commit, PR, ticket, or issue identifiers, or a file or line in a PR.
 metadata:
     scope: global
-    agents: claude, codex
+    agents: claude, codex, antigravity
     machines: all
 ---
 

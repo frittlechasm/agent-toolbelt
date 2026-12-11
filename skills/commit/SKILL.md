@@ -3,7 +3,7 @@ name: commit
 description: Draft commit messages from repository changes. Use when asked for a commit message or when committing changes.
 metadata:
   scope: global
-  agents: claude, codex
+  agents: claude, codex, antigravity
   machines: all
 ---
 

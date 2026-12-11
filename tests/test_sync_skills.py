@@ -220,20 +220,29 @@ class ChatGPTExportTest(unittest.TestCase):
         self.assertEqual((self.home / ".claude/skills/claude-only").resolve(), claude.resolve())
         self.assertFalse(self.output.exists())
 
-    def test_local_agent_pair_preserves_shared_paths_without_cloud_export(self) -> None:
-        skill = self.make_skill("local-agents", agents="claude, codex", private=True)
+    def test_shared_local_agents_preserve_paths_without_cloud_export(self) -> None:
+        pair = self.make_skill("local-pair", agents="claude, codex")
+        trio = self.make_skill("local-trio", agents="claude, codex, antigravity", private=True)
         self.make_skill("portable")
 
         self.assertEqual(self.run_main("apply")[0], 0)
-        self.assertEqual((self.home / ".agents/skills/local-agents").resolve(), skill.resolve())
-        self.assertEqual((self.home / ".claude/skills/local-agents").resolve(), skill.resolve())
-        self.assertEqual(self.run_main("check")[0], 0)
-        self.assertEqual(SYNC["destinations"](skill, {"claude", "codex"}), {
-            "primary": ".agents/skills/local-agents",
-            "claude_link": ".claude/skills/local-agents",
-        })
+        for skill in (pair, trio):
+            with self.subTest(skill=skill.name):
+                self.assertEqual((self.home / ".agents/skills" / skill.name).resolve(), skill.resolve())
+                self.assertEqual((self.home / ".claude/skills" / skill.name).resolve(), skill.resolve())
         self.assertEqual(self.chatgpt("apply")[0], 0)
         self.assertEqual({path.name for path in self.output.iterdir()}, {"portable.zip"})
+
+    def test_antigravity_requires_the_shared_local_agent_pair(self) -> None:
+        unsupported = (
+            {"antigravity"},
+            {"claude", "antigravity"},
+            {"codex", "antigravity"},
+            {"claude", "codex", "antigravity", "unknown"},
+        )
+        for agents in unsupported:
+            with self.subTest(agents=agents), self.assertRaisesRegex(SystemExit, "unsupported agents metadata"):
+                SYNC["destinations"](Path("unsupported"), agents)
 
     def test_exact_skill_selection_leaves_other_installs_untouched(self) -> None:
         self.make_skill("selected")

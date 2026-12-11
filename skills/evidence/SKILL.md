@@ -3,7 +3,7 @@ name: evidence
 description: Plan and run UI/API/SQL checks, save evidence and recordings, and draft test-result comments. Not for code review.
 metadata:
     scope: global
-    agents: claude, codex
+    agents: claude, codex, antigravity
     machines: all
 ---
 

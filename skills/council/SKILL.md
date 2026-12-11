@@ -3,7 +3,7 @@ name: council
 description: Review code, findings, approaches, or ideas with independent Opus and Sol delegates, then debate their conclusions. Use for council reviews.
 metadata:
     scope: t3code
-    agents: claude, codex
+    agents: claude, codex, antigravity
     machines: all
 ---
 

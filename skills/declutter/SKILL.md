@@ -3,7 +3,7 @@ name: declutter
 description: Review code or skills for simpler approaches, better performance, and weak or unreliable tests when asked to declutter, simplify, or optimize.
 metadata:
     scope: global
-    agents: claude, codex
+    agents: claude, codex, antigravity
     machines: all
 ---
 
