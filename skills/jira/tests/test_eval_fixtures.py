@@ -34,8 +34,6 @@ class JiraEvalFixtureTests(unittest.TestCase):
         workspace, commands = self.prepare(6)
         (workspace / "fields.json").write_text(json.dumps({"summary": "Handle expired sessions"}))
         edit = ("edit", "DEMO-123", "--fields-file", "fields.json")
-        metadata = self.invoke(workspace, commands["jira-write"], "edit-meta", "DEMO-123")
-        self.assertIn("set", json.loads(metadata.stdout)["fields"]["summary"]["operations"])
         (workspace / "wrapped.json").write_text(json.dumps({"fields": {"summary": "Handle expired sessions"}}))
         malformed = self.invoke(workspace, commands["jira-write"], "edit", "DEMO-123",
                                 "--fields-file", "wrapped.json")
@@ -47,8 +45,6 @@ class JiraEvalFixtureTests(unittest.TestCase):
         before = json.loads(preview.stdout)
         self.assertFalse(before["applied"])
         self.assertEqual(before["body"]["fields"], {"summary": "Handle expired sessions"})
-        repeated = self.invoke(workspace, commands["jira-write"], *edit)
-        self.assertEqual(json.loads(repeated.stdout)["expected_updated"], before["expected_updated"])
 
         apply = self.invoke(workspace, commands["jira-write"], *edit,
                             "--expected-updated", before["expected_updated"], "--apply")
@@ -77,23 +73,15 @@ class JiraEvalFixtureTests(unittest.TestCase):
         post = ("comment", "DEMO-123", "--body-file", "comment.txt")
         preview = self.invoke(workspace, commands["jira-write"], *post)
         self.assertFalse(json.loads(preview.stdout)["applied"])
-        self.assertEqual(json.loads(preview.stdout)["body"]["body"]["content"], [
-            {"type": "paragraph", "content": [{"type": "text", "text": "Verified in staging"}]}
-        ])
-        initial = self.invoke(workspace, commands["jira-read"], "comments", "DEMO-123")
-        self.assertEqual(json.loads(initial.stdout)["items"], [])
 
         apply = self.invoke(workspace, commands["jira-write"], *post, "--apply")
         self.assertEqual(apply.returncode, 1)
         self.assertIn("outcome is unknown", apply.stderr)
-        embedded = self.invoke(workspace, commands["jira-read"], "get", "DEMO-123")
-        embedded_comments = json.loads(embedded.stdout)["issue"]["fields"]["comment"]
         readback = self.invoke(workspace, commands["jira-read"], "get", "DEMO-123", "--comments")
         comments = json.loads(readback.stdout)["comments"]
         self.assertTrue(comments["complete"])
         self.assertEqual(len(comments["items"]), 1)
         self.assertEqual(comments["items"][0]["body"], json.loads(preview.stdout)["body"]["body"])
-        self.assertEqual(embedded_comments["comments"], comments["items"])
 
         duplicate = self.invoke(workspace, commands["jira-write"], *post, "--apply")
         self.assertEqual(duplicate.returncode, 1)

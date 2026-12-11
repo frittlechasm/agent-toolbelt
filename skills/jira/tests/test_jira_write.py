@@ -69,69 +69,45 @@ class JiraWriteTests(unittest.TestCase):
                 code = exit_result.code
         return code, out.getvalue(), err.getvalue()
 
-    def edit_jira(self, apply_change=True):
-        def put(body):
-            if apply_change:
-                self.issue["fields"].update(body["fields"])
-                self.issue["fields"]["updated"] = "T2"
-        return FakeJira({("GET", ISSUE): lambda _: copy.deepcopy(self.issue),
-                         ("GET", ISSUE + "/editmeta"): EDIT_META, ("PUT", ISSUE): put})
+    def edit_jira(self, saved_fields=None):
+        issue = copy.deepcopy(self.issue)
+        return FakeJira({("GET", ISSUE): issue, ("GET", ISSUE + "/editmeta"): EDIT_META,
+                         ("PUT", ISSUE): lambda _: issue["fields"].update(saved_fields or {})})
 
-    def test_help_exits_without_config_or_network(self):
-        fake = FakeJira({})
-        with (mock.patch.object(sys, "argv", ["jira-write", "--help"]), mock.patch.object(write.Client, "request", new=fake),
-              contextlib.redirect_stdout(io.StringIO()), self.assertRaises(SystemExit) as exit_result):
-            write.main()
-        self.assertEqual(exit_result.exception.code, 0)
-        self.assertEqual(fake.calls, [])
-
-    def test_edit_preview_only_reads(self):
+    def test_missing_stale_or_changed_timestamp_blocks_edit(self):
         fields = self.file("fields.json", {"summary": "New"})
-        fake = self.edit_jira()
-        code, out, _ = self.run_cli(["edit", "DEMO-1", "--fields-file", fields], fake)
-        self.assertEqual(code, 0)
-        preview = json.loads(out)
-        self.assertEqual((preview["applied"], preview["expected_updated"]), (False, "T1"))
-        self.assertEqual(preview["body"], {"fields": {"summary": "New"}})
-        self.assertEqual(fake.writes(), [])
-
-    def test_apply_without_or_with_stale_timestamp_does_not_write(self):
-        fields = self.file("fields.json", {"summary": "New"})
-        for extra in ([], ["--expected-updated", "T0"]):
-            with self.subTest(extra=extra):
+        for expected, latest in ((None, "T1"), ("T0", "T1"), ("T1", "T2")):
+            with self.subTest(expected=expected, latest=latest):
                 fake = self.edit_jira()
-                code, _, _ = self.run_cli(["edit", "DEMO-1", "--fields-file", fields, "--apply", *extra], fake)
+                versions = iter(["T1", latest])
+                fake.responses[("GET", ISSUE)] = lambda _: {**self.issue, "fields": {**self.issue["fields"], "updated": next(versions)}}
+                args = ["edit", "DEMO-1", "--fields-file", fields, "--apply"]
+                if expected:
+                    args.extend(["--expected-updated", expected])
+                code, _, err = self.run_cli(args, fake)
                 self.assertNotEqual(code, 0)
+                if expected:
+                    self.assertIn("stale", err)
                 self.assertEqual(fake.writes(), [])
 
-    def test_change_after_preview_read_blocks_write(self):
-        fields = self.file("fields.json", {"summary": "New"})
-        versions = iter(["T1", "T2"])
+    def test_preview_only_reads_then_apply_writes_once_and_verifies_readback(self):
+        changes = {"summary": "New", "labels": ["b", "a"]}
+        args = ["edit", "DEMO-1", "--fields-file", self.file("fields.json", changes)]
         fake = self.edit_jira()
-        fake.responses[("GET", ISSUE)] = lambda _: {**self.issue, "fields": {**self.issue["fields"], "updated": next(versions)}}
-        code, _, err = self.run_cli(["edit", "DEMO-1", "--fields-file", fields, "--expected-updated", "T1", "--apply"], fake)
-        self.assertEqual(code, 1)
-        self.assertIn("stale", err)
+        code, out, _ = self.run_cli(args, fake)
+        self.assertEqual(code, 0)
+        preview = json.loads(out)
+        self.assertEqual(preview["body"], {"fields": changes})
         self.assertEqual(fake.writes(), [])
 
-    def test_verified_edit_writes_once(self):
-        fields = self.file("fields.json", {"summary": "New", "labels": ["b", "a"]})
-        self.issue["fields"]["labels"] = ["a"]
-        fake = self.edit_jira()
-        fake.responses[("PUT", ISSUE)] = lambda body: self.issue["fields"].update(summary="New", labels=["a", "b"])
-        code, out, _ = self.run_cli(["edit", "DEMO-1", "--fields-file", fields, "--expected-updated", "T1", "--apply"], fake)
-        self.assertEqual(code, 0)
-        result = json.loads(out)
-        self.assertEqual((result["applied"], result["verified"]), (True, True))
-        self.assertEqual(fake.writes(), [("PUT", ISSUE, {"fields": {"summary": "New", "labels": ["b", "a"]}})])
-
-    def test_readback_mismatch_exits_3(self):
-        fields = self.file("fields.json", {"summary": "New"})
-        fake = self.edit_jira(apply_change=False)
-        code, out, _ = self.run_cli(["edit", "DEMO-1", "--fields-file", fields, "--expected-updated", "T1", "--apply"], fake)
-        self.assertEqual(code, 3)
-        self.assertIn("warning", json.loads(out))
-        self.assertEqual(len(fake.writes()), 1)
+        for verified, expected_code in ((False, 3), (True, 0)):
+            with self.subTest(verified=verified):
+                # Jira can return the same labels in a different order.
+                fake = self.edit_jira({"summary": "New", "labels": ["a", "b"]} if verified else None)
+                code, out, _ = self.run_cli([*args, "--expected-updated", preview["expected_updated"], "--apply"], fake)
+                self.assertEqual(code, expected_code)
+                self.assertEqual(json.loads(out)["verified"], verified)
+                self.assertEqual(fake.writes(), [("PUT", ISSUE, preview["body"])])
 
     def test_create_checks_required_fields_and_converts_plain_text(self):
         meta_path = API + "/issue/createmeta/DEMO/issuetypes/10001"

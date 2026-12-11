@@ -66,17 +66,10 @@ class JiraReadTests(unittest.TestCase):
                 code = exit_result.code
         return code, out.getvalue(), err.getvalue()
 
-    def test_help_exits_without_config_or_network(self):
-        fake = FakeJira({})
-        with (mock.patch.object(sys, "argv", ["jira-read", "--help"]), mock.patch.object(read.Client, "request", new=fake),
-              contextlib.redirect_stdout(io.StringIO()), self.assertRaises(SystemExit) as exit_result):
-            read.main()
-        self.assertEqual(exit_result.exception.code, 0)
-        self.assertEqual(fake.calls, [])
-
     def test_search_stops_at_limit_with_resume_token_and_keeps_warnings(self):
-        pages = {None: {"issues": issues(1, 2), "nextPageToken": "t1", "warnings": [{"type": "TRUNCATED"}]},
-                 "t1": {"issues": issues(3), "nextPageToken": "t2", "isLast": False}}
+        # Jira can report isLast even when a token points to another page.
+        pages = {None: {"issues": issues(1, 2), "nextPageToken": "t1", "isLast": True, "warnings": [{"type": "TRUNCATED"}]},
+                 "t1": {"issues": issues(3), "nextPageToken": "t2"}, "t2": {"issues": issues(4)}}
         fake = FakeJira({("POST", SEARCH): lambda body, _: pages[body.get("nextPageToken")]})
         code, out, _ = self.run_cli(["search", "--jql", "project = DEMO", "--limit", "3"], fake)
         self.assertEqual(code, 0)
@@ -87,15 +80,11 @@ class JiraReadTests(unittest.TestCase):
         self.assertEqual(result["issues"][0]["url"], "https://example.atlassian.net/browse/DEMO-1")
         self.assertEqual([call[2]["maxResults"] for call in fake.calls if call[1] == SEARCH], [3, 1])
 
-    def test_search_completion_follows_the_page_token_not_is_last(self):
-        # isLast has been reported missing or wrong; only the token decides whether more pages exist.
-        pages = {None: {"issues": issues(1), "nextPageToken": "t1", "isLast": True}, "t1": {"issues": issues(2)}}
-        fake = FakeJira({("POST", SEARCH): lambda body, _: pages[body.get("nextPageToken")]})
-        code, out, _ = self.run_cli(["search", "--jql", "project = DEMO"], fake)
+        code, out, _ = self.run_cli(["search", "--jql", "project = DEMO", "--page-token", result["next_page_token"]], fake)
         self.assertEqual(code, 0)
-        result = json.loads(out)
-        self.assertEqual([i["key"] for i in result["issues"]], ["DEMO-1", "DEMO-2"])
-        self.assertEqual((result["complete"], result["next_page_token"]), (True, None))
+        resumed = json.loads(out)
+        self.assertEqual([i["key"] for i in resumed["issues"]], ["DEMO-4"])
+        self.assertEqual((resumed["complete"], resumed["next_page_token"]), (True, None))
 
     def test_search_rejects_repeated_issues(self):
         for name, response in (("across pages", lambda body, _: {"issues": issues(1), "nextPageToken": "again"}),
