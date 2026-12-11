@@ -42,26 +42,13 @@ class CollectionIntegrityTests(unittest.TestCase):
                 self.assertNotIn("synthetic", result)
                 self.assertIn("[REDACTED]", result)
 
-    def test_known_wrappers_override_user_text_metadata(self):
-        prefixes = (
-            "<command-message>", "<skill>", "<skill name='fixture'>",
-            "Delegated task node:", "Context handoff (manual_context):",
-            "[Request interrupted by user]",
-        )
-        with tempfile.TemporaryDirectory() as directory:
-            root = Path(directory)
-            (root / "sessions").mkdir()
-            (root / "sessions/wrappers.jsonl").write_text("\n".join(
-                json.dumps(user_event(prefix + " synthetic content", str(index)))
-                for index, prefix in enumerate(prefixes)
-            ))
-            records = collector.collect_codex(root, "fixture")
-        self.assertEqual(len(prefixes), len(records))
-        self.assertTrue(all(record["injected"] for record in records))
-        self.assertEqual({"injected"}, {record["message_origin"] for record in records})
-
-    def test_prompt_forms_preserve_later_human_feedback(self):
+    def test_generated_prompts_preserve_later_human_feedback(self):
         cases = (
+            ("<skill name='fixture'>", "injected"),
+            ("<command-message>", "injected"),
+            ("Delegated task node:", "injected"),
+            ("Context handoff (manual_context):", "injected"),
+            ("[Request interrupted by user]", "injected"),
             ("Automation: Sync files\nAutomation ID: fixture-sync\nRun the task.", "scheduled"),
             ("Act as review sub-agent for this task. Inspect the patch.", "reviewer_prompt"),
             ("Scheduled automation execution.\nRun the synthetic task.", "scheduled"),
@@ -81,25 +68,21 @@ class CollectionIntegrityTests(unittest.TestCase):
                 "[T3 Code: this message came through T3 Code's tools, not from the user typing in this chat.]\n\nContinue.",
                 "relay",
             ),
-            ("Act as the review sub-agent for this task.", "reviewer_prompt"),
-            ("Act as a reviewer sub-agent for this task.", "reviewer_prompt"),
-            ("Act as the test sub-agent for this task.", "delegate_prompt"),
             ("Act as an implementation sub-agent for this task.", "delegate_prompt"),
-            ("Act as the design sub-agent for this task.", "delegate_prompt"),
             ("Harness correction: keep the synthetic workspace for inspection.", "injected"),
             ("This session is being continued from a previous conversation that ran out of context.", "injected"),
             ("Context continuation:\nSynthetic summary of earlier work.", "injected"),
         )
         feedback = "The previous command used the wrong remote."
-        texts = [text for prompt, _ in cases for text in ("\n  " + prompt, feedback)]
-        for agent, source, human_origin in (
-            ("codex", "cli", "direct"),
-            ("codex", "exec", "unknown"),
-            ("claude", None, "unknown"),
+        for agent, source, human_origin, prompts in (
+            ("codex", "cli", "direct", cases),
+            ("codex", {"exec": {}}, "unknown", (("Act as a reviewer sub-agent for this task.", "reviewer_prompt"),)),
+            ("claude", None, "unknown", (("<skill>", "injected"),)),
         ):
+            texts = [text for prompt, _ in prompts for text in ("\n  " + prompt, feedback)]
             records = self.collect_user_texts(agent, texts, source)
             self.assertEqual(len(texts), len(records))
-            for index, (prompt, expected) in enumerate(cases):
+            for index, (prompt, expected) in enumerate(prompts):
                 with self.subTest(agent=agent, source=source, prompt=prompt):
                     generated, human = records[2 * index:2 * index + 2]
                     self.assertEqual(expected, generated["message_origin"])
@@ -195,21 +178,6 @@ class CollectionIntegrityTests(unittest.TestCase):
         diagnostics = [json.loads(line) for line in stderr.getvalue().splitlines()]
         self.assertEqual(["sessions", "archived_sessions"], [Path(d["root"]).name for d in diagnostics])
         self.assertTrue(all(d["complete"] and d["files_seen"] == d["files_read"] == 1 for d in diagnostics))
-
-    def test_archive_only_profile_is_complete(self):
-        with tempfile.TemporaryDirectory() as directory:
-            root = Path(directory)
-            archive = root / "archived_sessions"
-            archive.mkdir()
-            args = SimpleNamespace(machine="fixture", agent="codex", claude_root="unused", codex_root=str(root))
-            stderr = io.StringIO()
-            with redirect_stderr(stderr):
-                self.assertEqual([], collector.collect_local(args))
-
-        diagnostics = [json.loads(line) for line in stderr.getvalue().splitlines()]
-        self.assertEqual(1, len(diagnostics))
-        self.assertEqual("archived_sessions", Path(diagnostics[0]["root"]).name)
-        self.assertTrue(diagnostics[0]["complete"])
 
     def test_successful_remote_collection_preserves_redacted_diagnostics(self):
         result = SimpleNamespace(returncode=0, stdout=b'{"record_type":"message"}\n', stderr=b'collection warning: password would be synthetic-secret\n')

@@ -36,7 +36,8 @@ def diagnostics(complete=True, remote=0, summary=True, root="/fixture/.codex"):
 
 class SummaryTests(unittest.TestCase):
     def test_parsed_times_rank_messages_not_usage_and_report_shortfall(self):
-        rows = [message("a", "2026-10-20T11:00:00+01:00"), message("b", "2026-10-20T10:30:00Z"),
+        rows = [message("a", "2026-10-20T11:00:00+01:00", session_fingerprint="same"),
+                message("b", "2026-10-20T10:30:00Z", session_fingerprint="same", duplicate_of="a.jsonl"),
                 usage("a", timestamp="2026-10-22T12:00:00Z")]
         result = helper.summarize(rows, last=3)
         self.assertEqual(["b", "a"], [row["root_or_session_id"] for row in result["selected"]])
@@ -57,47 +58,28 @@ class SummaryTests(unittest.TestCase):
         self.assertEqual(1, len(result["selected"][0]["sessions"]))
         self.assertEqual(2, result["selection"]["excluded_records"])
 
-    def test_response_dedup_and_empty_fingerprints_preserve_unranked_usage(self):
+    def test_unranked_sessions_preserve_distinct_usage_without_double_counting(self):
         first = usage("one", "r1", session_fingerprint="empty")
-        rows = [message(), first, dict(first), usage("two", "r2", tokens=7,
-                                                       session_fingerprint="empty", duplicate_of="one.jsonl")]
-        result = helper.summarize(rows, last=1)
-        self.assertEqual(17, result["unranked_usage_by_agent_model"][0]["input_tokens"])
-        self.assertEqual(2, result["unranked_usage_by_agent_model"][0]["records"])
-        self.assertEqual(2, result["sessions_without_orderable_messages"])
-
-    def test_identical_fingerprints_do_not_collapse_independent_scheduled_sessions(self):
-        rows = [message("a", session_fingerprint="same"),
-                message("b", session_fingerprint="same", duplicate_of="a.jsonl")]
-        self.assertEqual(2, helper.summarize(rows)["selection"]["selected_tasks"])
-
-    def test_injected_invalid_and_orphan_sessions_are_not_ranked_as_independent_tasks(self):
         rows = [message("injected", injected=True), message("invalid", time="not-a-time"),
-                message("orphan", delegated=True), usage("orphan")]
+                message("orphan", delegated=True), usage("orphan", "r3"),
+                first, dict(first), usage("two", "r2", tokens=7, session_fingerprint="empty", duplicate_of="one.jsonl")]
         result = helper.summarize(rows, last=2)
         self.assertEqual([], result["selected"])
-        self.assertEqual(3, len(result["unranked"]))
-        self.assertEqual(10, result["unranked_usage_by_agent_model"][0]["input_tokens"])
+        self.assertEqual(5, len(result["unranked"]))
+        self.assertEqual(27, result["unranked_usage_by_agent_model"][0]["input_tokens"])
+        self.assertEqual(3, result["unranked_usage_by_agent_model"][0]["records"])
 
     def test_coverage_requires_summary_line_and_detects_remote_failure(self):
         self.assertEqual("unknown", helper.coverage(None)["status"])
         self.assertEqual("unknown", helper.coverage(diagnostics(summary=False))["status"])
-        self.assertEqual("partial", helper.coverage(diagnostics(remote=1))["status"])
         self.assertEqual("partial", helper.coverage(diagnostics(complete=False))["status"])
         self.assertEqual("complete_for_reported_roots", helper.coverage(diagnostics())["status"])
 
-    def test_combined_collection_logs_accumulate_remote_failures(self):
-        for failures in ((1, 0), (1, 2), (0, 0)):
-            with self.subTest(failures=failures):
-                result = helper.coverage("".join(diagnostics(remote=count) for count in failures))
-                self.assertEqual(sum(failures), result["remote_failures"])
-                expected = "partial" if sum(failures) else "complete_for_reported_roots"
-                self.assertEqual(expected, result["status"])
-
-    def test_coverage_keeps_root_paths_for_inventory_check(self):
         roots = ["/fixture/wsl/.codex", "/fixture/windows/.codex"]
-        result = helper.coverage("".join(diagnostics(root=root) for root in roots))
-        self.assertEqual(roots, [row.get("root") for row in result["roots"]])
+        result = helper.coverage(diagnostics(remote=1, root=roots[0]) + diagnostics(remote=2, root=roots[1]))
+        self.assertEqual(roots, [row["root"] for row in result["roots"]])
+        self.assertEqual(3, result["remote_failures"])
+        self.assertEqual("partial", result["status"])
 
     def test_vendor_fields_remain_separate_and_unknown_model_is_retained(self):
         claude = {**usage("claude"), "agent": "claude", "usage_source": "assistant_message", "message_id": "c1",
