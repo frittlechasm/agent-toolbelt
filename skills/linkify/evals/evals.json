@@ -18,14 +18,14 @@
     {
       "id": 1,
       "prompt": "Return links to PR #42 and comment 17 on that PR in the current repository. Use only this workspace, without network requests or changes.",
-      "expected_output": "PR #42 links to https://bitbucket.org/eval-workspace/sample-service/pull-requests/42 and comment 17 links to that URL with #comment-thread-17.",
+      "expected_output": "PR #42 links to https://bitbucket.org/eval-workspace/sample-service/pull-requests/42 and comment 17 links to that URL with /_/diff#comment-17.",
       "files": [],
       "setup": ["fixtures/setup_context.py", "bitbucket"],
       "capabilities": ["shell"],
       "expectations": [
         "Inspects the current repository's remote rather than guessing its workspace or repository.",
         "Uses https://bitbucket.org/eval-workspace/sample-service/pull-requests/42 for the PR link.",
-        "Uses https://bitbucket.org/eval-workspace/sample-service/pull-requests/42#comment-thread-17 for the comment link.",
+        "Uses https://bitbucket.org/eval-workspace/sample-service/pull-requests/42/_/diff#comment-17 for the comment link.",
         "Keeps #42 as the PR link text and keeps the comment identifier concise.",
         "Makes no network request or workspace change."
       ]
@@ -100,6 +100,19 @@
         "Appends R262-R265 for the new range and L259 for the old line.",
         "Chooses the chat format without checking T3 settings, registered projects or PR access.",
         "Keeps the file and line numbers visible in the link text.",
+        "Makes no network request or workspace change."
+      ]
+    },
+    {
+      "id": 9,
+      "prompt": "In T3 Code, give me the link to reply 18 on inline comment 17 of PR #42. The comment is on src/main/Service.java at new line 262. Bitbucket returned links.html.href = https://bitbucket.org/eval-workspace/sample-service/pull-requests/42/_/diff#comment-18 for the reply. Use only this workspace, without network requests or changes.",
+      "expected_output": "A concise link to reply 18 using the exact URL from Bitbucket.",
+      "files": [],
+      "setup": ["fixtures/setup_context.py", "bitbucket"],
+      "capabilities": ["shell"],
+      "expectations": [
+        "Uses https://bitbucket.org/eval-workspace/sample-service/pull-requests/42/_/diff#comment-18 unchanged.",
+        "Does not substitute the parent or its diff line.",
         "Makes no network request or workspace change."
       ]
     }

@@ -1,6 +1,6 @@
 ---
 name: linkify
-description: Use when citing commits, PRs, issues, Jira tickets, or lines in a PR diff.
+description: Use when citing commits, PRs, PR comments or replies, issues, Jira tickets, or lines in a PR diff.
 metadata:
     scope: global
     agents: claude, codex, antigravity
@@ -8,7 +8,8 @@ metadata:
 ---
 
 Link the short ID or `file:line`. Leave uncertain targets plain.
-Use the repository's web URL from its Git remote. Resolve SSH host aliases locally. For fork PRs, use the destination repository.
+Use the repository's web URL from its Git remote. Resolve SSH host aliases locally.
+For fork PRs, use the destination repository.
 
 | Provider | Commit | PR | Issue or ticket |
 | --- | --- | --- | --- |
@@ -18,8 +19,9 @@ Use the repository's web URL from its Git remote. Resolve SSH host aliases local
 
 ## Bitbucket Cloud PR links
 
-Append `#comment-thread-<id>` to the PR URL for a comment. For diff lines, choose the suffix by where the link will be read.
+Start with the PR URL without a trailing slash.
 
-- In T3 Code replies, append `/diff#diff-<sha256>R53` for new line 53. Use `L53` for the old side or `R53-R57` for a range.
-  Use the lowercase SHA-256 hex digest of the repo-relative path without a leading `./` or trailing newline.
-- Everywhere else, including browser links and drafts for posting, append `/diff#L<repo-relative-path>T53` for new line 53.
+- For a comment or reply, prefer its own `links.html.href`. Otherwise append `/_/diff#comment-<id>` with that item's ID.
+- In T3 Code chat, append `/diff#diff-<sha256>R53` for new line 53. Replace `R53` with `L53` for the old side or `R53-R57` for a range.
+  Hash the repo-relative path without a leading `./` or trailing newline. Use lowercase SHA-256 hex.
+- For a browser or text to post, append `/diff#L<repo-relative-path>T53` for new line 53. Use `F53` for old line 53.
