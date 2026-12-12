@@ -71,6 +71,8 @@ python3 <skill-dir>/scripts/summarize_history.py "$audit_dir/history.jsonl" \
 - Before proposing a guard, check existing scripts, hooks, CI, and past failures, and leave judgment calls to the model.
   When practical, test it on synthetic failing and passing cases in a temporary workspace, never with private history or the audited repository.
   Otherwise mark it unvalidated.
+- For regression evals, turn verified recurring failures into replayable synthetic cases with observable pass criteria.
+  Pair each with a similar request where applying the same correction would be wrong. Keep private session details out of both.
 
 ## Report
 
