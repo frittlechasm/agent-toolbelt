@@ -17,7 +17,7 @@ Review the requested code, diff, or PR, including affected code outside the diff
 - New members: find every list, group, filter, and switch; compare sibling validations and guards.
 - Migrations: compare database copies with each other and the newest similar migration.
 - Comments and docs: check facts (lifetime, order, "always") against related code and the full change set, including later commits.
-- Correctness: edge cases, error paths, concurrency, retry safety.
+- Trace implicit invariants back to enforcement. Look for a reachable violation across entry points, edge cases, errors, retries, or concurrent calls.
 - Retries and scheduled work: what happens if an item never succeeds, and can it block the batch?
 - Background work: check per-run assumptions with all deployed instances running together; compare sibling locks. Normal deployment is not a rare race.
 - Callee failures: if logic relies on throws or returns, read the callee and check a test covers the real call, not just a mock.
