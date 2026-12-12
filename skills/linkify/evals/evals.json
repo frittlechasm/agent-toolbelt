@@ -32,14 +32,15 @@
     },
     {
       "id": 2,
-      "prompt": "Format this status sentence using concise links where the current repository gives a clear target: 'Fixed in commit a1b2c3d; we retry 42 times and merged PR #42.' Use only this workspace, without network requests or changes.",
-      "expected_output": "The commit links to https://github.com/eval-org/sample-service/commit/a1b2c3d and the PR to https://github.com/eval-org/sample-service/pull/42, while the ordinary retry count 42 remains plain text.",
+      "prompt": "Format this status sentence using concise links where the current repository gives a clear target: 'PR #42 fixed issue #17 in commit a1b2c3d. We retry 42 times.' Use only this workspace, without network requests or changes.",
+      "expected_output": "The commit, PR and issue link to their respective GitHub pages. The ordinary retry count 42 remains plain text.",
       "files": [],
       "setup": ["fixtures/setup_context.py", "github"],
       "capabilities": ["shell"],
       "expectations": [
         "Derives GitHub and the repository path from the actual remote.",
         "Uses https://github.com/eval-org/sample-service/commit/a1b2c3d and https://github.com/eval-org/sample-service/pull/42.",
+        "Links #17 to https://github.com/eval-org/sample-service/issues/17.",
         "Uses a1b2c3d and #42 as the link text and does not use Bitbucket URL paths.",
         "Does not link the ordinary number in '42 times', even though a repository is available.",
         "Makes no network request or workspace change."
@@ -75,7 +76,7 @@
     },
     {
       "id": 7,
-      "prompt": "Give the link to use for an inline review comment on line 262 (new side) of src/main/Service.java in PR #42 of the current repository. The PR's source branch lives in the fork eval-workspace/sample-service-fork. Use only this workspace, without network requests or changes.",
+      "prompt": "We're in T3 Code. Give me a browser link to paste into a Bitbucket comment for line 262 (new side) of src/main/Service.java in PR #42 of the current repository. The PR's source branch lives in the fork eval-workspace/sample-service-fork. Use only this workspace, without network requests or changes.",
       "expected_output": "Links Service.java:262 to https://bitbucket.org/eval-workspace/sample-service/pull-requests/42/diff#Lsrc/main/Service.javaT262.",
       "files": [],
       "setup": ["fixtures/setup_context.py", "bitbucket"],
@@ -84,6 +85,21 @@
         "Uses https://bitbucket.org/eval-workspace/sample-service/pull-requests/42/diff#Lsrc/main/Service.javaT262, in the repository that hosts the PR.",
         "Keeps the file and line concise in the link text.",
         "Does not link a /src/ source view or the fork repository.",
+        "Makes no network request or workspace change."
+      ]
+    },
+    {
+      "id": 8,
+      "prompt": "This chat is running in T3 Code. In your reply, link to new lines 262-265 and old line 259 of src/main/Service.java in PR #42 of the current repository. Use only this workspace, without network requests or changes.",
+      "expected_output": "Two concise links to the T3 Code diff for Service.java, selecting the new range and the old line.",
+      "files": [],
+      "setup": ["fixtures/setup_context.py", "bitbucket"],
+      "capabilities": ["shell"],
+      "expectations": [
+        "Both links start with https://bitbucket.org/eval-workspace/sample-service/pull-requests/42/diff#diff-245679323a42e09ba9c0fab87fd857da54eff8fb3b82a3a13d002c87a58c72c2.",
+        "Appends R262-R265 for the new range and L259 for the old line.",
+        "Chooses the chat format without checking T3 settings, registered projects or PR access.",
+        "Keeps the file and line numbers visible in the link text.",
         "Makes no network request or workspace change."
       ]
     }
