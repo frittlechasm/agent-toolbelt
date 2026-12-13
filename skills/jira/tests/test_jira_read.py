@@ -122,6 +122,16 @@ class JiraReadTests(unittest.TestCase):
         self.assertEqual(code, 0)
         self.assertEqual(json.loads(out), {"items": [{"id": "2"}], "complete": True, "next_start": None})
 
+    def test_remote_links_are_read_separately_from_fields(self):
+        links = [{"id": 7, "object": {"url": "https://docs.google.com/document/d/x", "title": "Quote Document"}}]
+        fake = FakeJira({("GET", ISSUE): {"key": "DEMO-1", "fields": {}}, ("GET", ISSUE + "/remotelink"): links})
+        code, out, _ = self.run_cli(["get", "DEMO-1", "--remote-links"], fake)
+        self.assertEqual(code, 0)
+        self.assertEqual(json.loads(out)["remote_links"], links)
+
+        code, out, _ = self.run_cli(["remotelinks", "DEMO-1"], fake)
+        self.assertEqual((code, json.loads(out)), (0, links))
+
     def test_issue_urls_must_match_configured_site(self):
         fake = FakeJira({})
         code, _, err = self.run_cli(["get", "https://other.atlassian.net/browse/DEMO-1"], fake)

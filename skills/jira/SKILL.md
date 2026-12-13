@@ -23,6 +23,7 @@ python3 <skill-dir>/scripts/jira-write --help
 - Search can lag writes. Use `get` to check a specific issue; an empty search does not prove a create failed.
 - Accept issue keys or `/browse/` URLs on the configured site only. Never infer the site from a Git remote.
 - Embedded comments can be partial. Use `--comments` or `comments` for the full collection.
+- Web links (linked docs and pages) are not fields. Use `--remote-links` or `remotelinks` to read them.
 - A 404 can mean the issue is hidden from the account.
 - Cite the returned issue URLs.
 

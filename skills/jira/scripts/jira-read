@@ -25,7 +25,7 @@ NOISE = {"avatarUrls", "iconUrl", "self"}
 COLLECTIONS = {"comments": ("comment", "comments"), "changelog": ("changelog", "values")}
 
 HELP = """Scope:
-  Read-only: search, count, and read issues, comments, change history, and field definitions.
+  Read-only: search, count, and read issues, comments, change history, remote links, and field definitions.
   Output is compact JSON. Issue bodies and comments stay in Atlassian Document Format.
   API self links, icon URLs, and avatar URLs are dropped; search results gain browse URLs.
 
@@ -33,6 +33,7 @@ Paging:
   search stops at --limit. If complete is false, resume with --page-token set to
   next_page_token and the same JQL and fields.
   comments and changelog resume with --start set to next_start.
+  remotelinks returns every web link on the issue (Confluence pages, docs, other URLs) in one list.
   count is approximate and can lag recent changes.
   search and count validate JQL first, so an unknown field, value, or project fails
   instead of returning nothing. An empty result after validation is a real empty result.
@@ -57,6 +58,7 @@ Examples:
   jira-read count --jql 'project = DEMO AND type = Bug AND statusCategory != Done'
   jira-read get DEMO-123 --comments --changelog
   jira-read comments DEMO-123 --start 100
+  jira-read remotelinks DEMO-123
   jira-read fields --name sprint
 """
 
@@ -247,6 +249,9 @@ def run(client, args):
     if args.command in COLLECTIONS:
         suffix, item_key = COLLECTIONS[args.command]
         return collection(client, path + "/" + suffix, item_key, args.limit, args.start)
+    # Remote links are not issue fields, so *all omits them. Jira returns them unpaged.
+    if args.command == "remotelinks":
+        return client.get(path + "/remotelink")
     # The full comment collection replaces the embedded, possibly partial, copy.
     fields = args.fields + ",-comment" if args.comments else args.fields
     result = {"url": client.site + "/browse/" + key, "issue": client.get(path, fields=fields)}
@@ -254,6 +259,8 @@ def run(client, args):
         if getattr(args, name):
             suffix, item_key = COLLECTIONS[name]
             result[name] = collection(client, path + "/" + suffix, item_key, args.limit)
+    if args.remote_links:
+        result["remote_links"] = client.get(path + "/remotelink")
     return result
 
 
@@ -282,12 +289,15 @@ def parser():
     get.add_argument("--fields", default="*all", help="Comma-separated field IDs (default *all)")
     get.add_argument("--comments", action="store_true", help="Also read the full comment collection")
     get.add_argument("--changelog", action="store_true", help="Also read the change history")
+    get.add_argument("--remote-links", action="store_true", help="Also read web links, such as linked docs")
     get.add_argument("--limit", type=at_least(1), default=100, help="Maximum items per collection (default 100)")
     for name in COLLECTIONS:
         command = commands.add_parser(name, help=f"Read one issue's {name}")
         command.add_argument("issue", help="Issue key or /browse/ URL on the configured site")
         command.add_argument("--start", type=at_least(0), default=0, help="next_start from an incomplete result")
         command.add_argument("--limit", type=at_least(1), default=100, help="Maximum items to return (default 100)")
+    commands.add_parser("remotelinks", help="Read one issue's web links").add_argument(
+        "issue", help="Issue key or /browse/ URL on the configured site")
     fields = commands.add_parser("fields", help="List field IDs, names, and schemas")
     fields.add_argument("--name", default="", help="Case-insensitive part of the field name; omit to list every field")
     return root
