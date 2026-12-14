@@ -28,7 +28,7 @@ Map system components, infrastructure, boundaries, and relationships from suppli
   keeping its content, styles, responsive behavior, IDs, and scripts. Insert one inline SVG in a uniquely named wrapper,
   scope added CSS and JavaScript to it, and prefix every SVG ID and reference. Reuse a matching font stylesheet or add it once.
   Do not create another document or iframe.
-- Treat a supplied diagram or benchmark as the visual system: keep its shell, palette, type, composition, and node and region layout unless asked.
+- Treat a supplied diagram or benchmark as the visual system: keep shell, palette, type, layout, route axes and sourced symbols.
   Adjust geometry only for clearance, routing, or legibility; do not redesign it or keep flawed coordinates.
 
 ## Render and verify

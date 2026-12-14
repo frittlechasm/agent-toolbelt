@@ -1,12 +1,8 @@
 # Architecture diagrams
 
-Use this for system, infrastructure, cloud, security, and network topology maps.
-
 ## Visual system
 
-- Use a neutral map by default. Use illustrated mode only when requested or when a supplied visual reference uses it.
-- For a visual benchmark, inventory and keep its shell, palette, fonts, composition, node and region layout, route axes, and sourced SVG symbols.
-  Similar content is not a visual match. Apply only requested changes and the smallest geometry fixes needed for clearance and legibility.
+- Default to neutral. Read [illustrated.md](illustrated.md) only for a requested or supplied illustrated style.
 - Arrange components by request path, dependency direction, or supplied layers. Do not use flowchart shapes for components.
 - Add only supplied regions, trust zones, clusters, or ownership boundaries. Do not invent components for visual balance.
 
@@ -42,26 +38,8 @@ Convert with `scale = rendered width / viewBox width` and `source value = render
 - Minimum readable width = `viewBox width × minimum rendered label size ÷ smallest SVG label font size`.
   Choose the natural width after layout; it must meet that floor and may exceed 1600px.
 - As geometry grows, keep text, cards, icons, and spacing proportional and still at their rendered targets.
-- Scrolling is fine for irreducibly wide maps; do not add rows just to avoid it. Choose width or rows from the topology and reading order.
-  Use a labelled scroller, not `width: 100%` alone:
-
-```css
-.diagram-scroll {
-  --diagram-natural-width: 1760px;
-  overflow-x: auto;
-  overflow-y: hidden;
-}
-
-.architecture-diagram {
-  display: block;
-  width: var(--diagram-natural-width);
-  min-width: 100%;
-  max-width: none;
-  height: auto;
-}
-```
-
-This fills wider containers and scrolls inside narrower ones.
+- Let wide maps scroll within a labelled wrapper (`overflow-x:auto`). Set the block SVG's width to its natural width,
+  `min-width:100%`, `max-width:none` and `height:auto`. Preserve reading order.
 
 ## Boundaries
 
@@ -133,25 +111,6 @@ Use JetBrains Mono for all SVG text, set on the SVG root as `"JetBrains Mono", u
 | Security components | Rose | `#fb7185` |
 | Message brokers | Orange | `#fb923c` |
 
-## Illustrated mode
-
-- Use a light graph-paper canvas across the full document width, not a centered 80%-width frame.
-- Fill semantic regions at 8–16% opacity with `fill-opacity` or `rgba()`, never group opacity.
-- Use 64px icon tiles with 36–40px artwork and a label below each tile.
-- Draw paths and arrowheads in `#475569` at `0.72` opacity, node-card borders fully opaque near `#64748b`, and connector labels darker and fully opaque.
-- Keep that connector color and opacity. If a crossing falls below 3:1 contrast, lighten or reroute around that background instead.
-- Center the visible artwork, not just its viewBox, with explicit geometry instead of CSS transforms on `<use>`.
-  Correct asymmetric art optically and check both axes within 1px.
-
-### Icons
-
-- Collect the real SVG for every recognizable product before layout: `awsicons.dev` for AWS and `svgl.app` for other brands.
-  If the library lacks it, check the product's official source.
-- Inline the original `viewBox`, paths, and definitions in a local `<symbol>`, renaming colliding IDs. No external images or runtime requests.
-- Put each symbol's source URL in an adjacent HTML comment. Keep its aspect ratio and brand colors unless the design system calls for monochrome.
-- If no official SVG exists, draw a simple generic glyph. Never redraw a known logo from memory, substitute a category glyph without checking,
-  or claim a source for hand-drawn work.
-
 ## Accessibility and embedding
 
 - Give the SVG `role="img"` and concise `<title>` and `<desc>` joined by `aria-labelledby`. Do not repeat the full description nearby.
@@ -160,35 +119,21 @@ Use JetBrains Mono for all SVG text, set on the SVG root as `"JetBrains Mono", u
   The page itself must not scroll horizontally.
 - Keep JavaScript wrapper-local and limited to these mechanics and, when requested, playback from [motion.md](motion.md).
 
-## Verify in the browser
+## Browser QA
 
-Render at the representative desktop width and at 320–390px. Use browser measurements, not visual judgment alone.
+For [measure.js](../scripts/measure.js), mark each full footprint `g[data-node]`, border `rect[data-region]`, name `text[data-name]`
+and connector label `text[data-link]`. Set `data-parent` on nested nodes and borders to the parent border ID.
+On each connector set `data-to` to the target rect or text ID (empty for trunks).
 
-- **Content:** every supplied component and relationship exists and stays in its boundary, and nothing unsupported appears.
-- **Scale:** wait for `document.fonts.ready`, then record the viewport and the SVG's observed scale.
-  Computed SVG `font-size` and `stroke-width` are in user units, so multiply them by the `getScreenCTM()` scale.
-  `getBoundingClientRect()` is already rendered. Do not rescale strokes that use `vector-effect="non-scaling-stroke"`.
-- **Minimums:** check boundary gaps, footprint gaps, nested insets, label sizes, and connector width against the sizing table.
-- **Collisions:** compare each text element's full painted box with every other text box, node footprint, connector, arrowhead, and boundary stroke,
-  treating strokes as having width.
-  - Check every connector-label and boundary pair for both intersection and the 8px clearance; zero intersections does not mean clearance passes.
-  - A title's gap applies only to that title and its own boundary, not to connectors or connector labels.
-  - Record element, pair, and collision counts per class. Each must be zero to pass. Report a class you could not check as `unchecked`
-    or `N/A` with the reason; it cannot pass. Never hardcode zero.
-- **Routes:** no duplicate rendered segments, shared same-direction axes drawn once as unmarked trunks, the fewest bends,
-  and reverse-direction relationships on separate visible routes or with an explicit bidirectional encoding.
-- **Endpoints:** every endpoint and marker tip reaches its target edge within 1 CSS px, enters its side port perpendicularly, and avoids rounded corners.
-  Record each arrowhead's final segment vector and marker direction; both must point at the target.
-  Boundary targets stop 6–8px outside the stroke.
-- **Boundaries:** outer solid, nested broken, and title masks keep the grid and rounded corners intact.
-- **Icons:** each known icon has inline source data, an adjacent source URL comment, and artwork centered within 1px.
-- **Fit:** the natural width meets the readable floor. Below it, only the diagram scroller overflows; above it, the SVG fills the width.
-- **Runtime:** no console errors, embedded content still works, IDs do not collide, and added CSS and JavaScript stay wrapper-scoped.
+At desktop and 320–390px, run the file in the page, e.g. `await page.evaluate(source + '("svg.architecture-diagram", false)')`.
+Read `source` from disk in the runner. Pass your selector and illustrated boolean.
+Keep it out of the deliverable. Confirm element counts against the source. It measures CSS pixels, treating masks and dashes as continuous.
+Check duplicate IDs, page overflow and scroller sizing/focus. Endpoint error measures deviation from the edge (7px outside for regions), tolerance 1px.
 
-### Completion report
+Manually verify source coverage, routes including duplicate segments, trunks and reverse paths, title gaps, corners, icons, contrast and host behavior.
+Check text against strokes, own icons and arrowheads, including masked crossings. Record each marker tip and direction against the final segment.
+Check console errors and CSS/JS scope.
 
-Put a concise QA table in your response, not in the HTML unless asked. For each checkpoint give the viewport, the scale used,
-the observed minimum or collision count, element and pair counts for collision checks, the threshold, and pass or fail.
-Give every check its own row, including the trunk and reverse-route checks (`N/A` with a reason when they do not apply).
-Measure each value; never hardcode a result. Any violation fails.
-If anything fails, fix the geometry, rerender both viewports, and replace the measurements before claiming completion.
+Report a QA table outside the diagram. Per check and viewport include scale, threshold, observed values, element/pair and collision counts and outcome.
+Report link/border intersections and 8px violations separately. Mark missing coverage `unchecked` or explain `N/A`. Never infer a pass.
+Fix failures and remeasure both widths.
