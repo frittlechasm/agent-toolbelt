@@ -102,7 +102,7 @@ def manifest(key, rows):
             "sessions": listed}
 
 
-def summarize(records, *, last=None, include=(), exclude=(), diagnostics=None):
+def summarize(records, *, last=None, include=(), exclude=(), diagnostics=None, evidence=None):
     # Normalized usage and message IDs are separate. Content fingerprints never discard records here.
     records = collector.deduplicate_message_records(records)
     records = collector.deduplicate_usage_records(records)
@@ -133,6 +133,9 @@ def summarize(records, *, last=None, include=(), exclude=(), diagnostics=None):
     ranked.sort(key=lambda pair: (-last_interaction(pair[1]).timestamp(), pair[0]))
     selected = ranked if last is None else ranked[:last]
     selected_rows = [row for _, rows in selected for row in rows]
+    if evidence is not None:
+        for row in selected_rows:
+            print(json.dumps(row, ensure_ascii=False), file=evidence)
     unranked_rows = [row for _, rows in unranked for row in rows]
     selected_usage, bad_selected = usage_totals(selected_rows)
     unranked_usage, bad_unranked = usage_totals(unranked_rows)

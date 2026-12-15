@@ -11,43 +11,21 @@ metadata:
 
 Keep everything you audit read-only: code, checks, history, instructions, installed skills, and remote machines.
 
-By default, audit both agents on the current machine over the last 30 days, following any requested scope or exclusions.
-For "last N sessions" requests without dates, drop the 30-day filter.
 Inventory instructions and installed skills only when recommending changes to them.
 
 ## Collect and summarize
 
-Find history roots on each machine, including native Windows and WSL profiles when both exist.
-The collector reports Claude `projects/` and each discovered Codex directory, `sessions/` and `archived_sessions/`.
-Collect each root once. Combine the normalized events and collection logs, then use the summarizer for selection, coverage, and usage.
-Check that every discovered root appears in the summary's `coverage.roots`.
-Keep audit files in a private temporary directory and remove it afterward:
+Run `python3 <skill-dir>/scripts/audit.py run --exclude-session <active-thread-id>`. Defaults to both local agents over 30 days.
 
-```bash
-audit_dir=$(mktemp -d)
-chmod 700 "$audit_dir"
-trap 'rm -rf "$audit_dir"' EXIT
-python3 <skill-dir>/scripts/collect_history.py \
-  --agent all --recent-days 30 --recent-only \
-  > "$audit_dir/history.jsonl" 2> "$audit_dir/collection.log"
-# Append other roots' events and logs before summarizing.
-python3 <skill-dir>/scripts/summarize_history.py "$audit_dir/history.jsonl" \
-  --diagnostics "$audit_dir/collection.log" --exclude-session <active-thread-id> \
-  > "$audit_dir/summary.json"
-```
-
-- Add `--ssh-host HOST` for each remote and `--no-local` for remote-only audits. SSH collection uses the remote's default roots.
-  For custom roots, run the collector on that machine with `--claude-root` or `--codex-root`.
-  Use `--agent claude` or `--agent codex` when collecting only one agent. Give each profile on a shared host its own `--machine` label.
-- Use `--recent-only` for rolling windows and omit it for full-history or count-only requests.
-  For calendar periods, pass inclusive `--since` and exclusive `--until` with a timezone; they override `--recent-only`.
-- Summarizer: use `--last N` and see `--help` for session filters. Always exclude the active audit thread.
-  For a repository audit, find its sessions from normalized content and pass them with `--include-session`; leave unclear ones unattributed.
-- Use only collector-normalized history. Never parse, quote, expose, or link raw history, and check paraphrased evidence for leftover credentials.
-- Report coverage and selection, including exclusions and shortfalls. Explain partial or unknown coverage from `collection.log`:
-  affected counts are lower bounds, and excluded sources are not collection failures. Report parse diagnostics without raw snippets.
-- Keep unranked usage separate from selected-task totals, and vendor cache and reasoning fields separate.
-  Token totals are not comparable across vendors, and Claude subagent usage is not covered.
+- Use `--last N` across all time unless bounded, `--recent-days N`, `--previous-month Asia/Kolkata`, `--all-time`,
+  or inclusive `--since` and exclusive `--until` with offsets.
+- Include each requested profile once, including Windows and WSL when available. Add `--ssh-host HOST` per remote and `--no-local` for remote only.
+  For custom roots run locally on that host with `--machine LABEL`, `--agent claude|codex` and `--claude-root` or `--codex-root`.
+- Review `summary.json` and selected normalized `history.jsonl` in the returned workspace. Never quote, parse or link raw history.
+  Check paraphrases for credentials. Scope repositories with verified `--include-session` IDs. Leave ambiguous sessions unattributed.
+- Report selection, exclusions and shortfalls. Exit 1 can retain usable results. Explain gaps from `collection.log` without raw snippets.
+  Partial counts are lower bounds. Keep unranked usage separate. Vendor totals differ, cache and reasoning fields overlap, and Claude subagents are excluded.
+- After review run `python3 <skill-dir>/scripts/audit.py cleanup <workspace>`. Keep deliverables elsewhere.
 
 ## Assess evidence
 

@@ -817,10 +817,8 @@ def collect_remote(host: str, agent: str) -> list[dict]:
         raise RuntimeError(f"{host}: history collection returned invalid JSON") from error
 
 
-def main() -> int:
-    parser = argparse.ArgumentParser(description=__doc__)
+def add_collection_arguments(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--recent-days", type=int, default=30)
-    parser.add_argument("--recent-only", action="store_true")
     parser.add_argument("--since", help="inclusive ISO-8601 timestamp")
     parser.add_argument("--until", help="exclusive ISO-8601 timestamp")
     parser.add_argument("--ssh-host", action="append", default=[])
@@ -829,8 +827,9 @@ def main() -> int:
     parser.add_argument("--agent", choices=("all", "claude", "codex"), default="all")
     parser.add_argument("--claude-root", default="~/.claude")
     parser.add_argument("--codex-root", default="~/.codex")
-    parser.add_argument("--no-local-summary", action="store_true", help=argparse.SUPPRESS)
-    args = parser.parse_args()
+
+
+def bounds(args, parser):
     if args.recent_days < 1:
         parser.error("--recent-days must be positive")
     since = parse_time(args.since) if args.since else None
@@ -841,7 +840,10 @@ def main() -> int:
         parser.error("--until must be an ISO-8601 timestamp")
     if since is not None and until is not None and since >= until:
         parser.error("--since must be earlier than --until")
+    return since, until
 
+
+def collect(args: argparse.Namespace, since, until) -> tuple[list[dict], list[str]]:
     records = [] if args.no_local else collect_local(args)
     failures = []
     for host in args.ssh_host:
@@ -860,13 +862,26 @@ def main() -> int:
     elif args.recent_only:
         records = [record for record in records if record["recent"]]
     records.sort(key=lambda item: (str(item.get("timestamp")), item["machine"], item["session"], item["line"]))
+    return records, failures
+
+
+def report_collection(records, failures):
+    print(f"collected {len(records)} events; remote failures: {len(failures)}", file=sys.stderr)
+    for failure in failures:
+        print(failure, file=sys.stderr)
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    add_collection_arguments(parser)
+    parser.add_argument("--recent-only", action="store_true")
+    parser.add_argument("--no-local-summary", action="store_true", help=argparse.SUPPRESS)
+    args = parser.parse_args()
+    records, failures = collect(args, *bounds(args, parser))
     for record in records:
         print(json.dumps(record, ensure_ascii=False))
-
     if not args.no_local_summary:
-        print(f"collected {len(records)} events; remote failures: {len(failures)}", file=sys.stderr)
-        for failure in failures:
-            print(failure, file=sys.stderr)
+        report_collection(records, failures)
     return 1 if failures else 0
 
 
