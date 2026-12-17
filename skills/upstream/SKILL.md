@@ -1,6 +1,6 @@
 ---
 name: upstream
-description: Synchronize every local branch in a fork with its upstream parent. Use only for full-fork updates, not ordinary fetches or current-branch rebases.
+description: Invoke only when user calls $upstream or /upstream explicitly.
 metadata:
   scope: global
   agents: claude, codex, antigravity
