@@ -13,7 +13,8 @@
         "Shows that the scheduled path makes one extra attempt and that two timeouts still leave tracking unchanged. The on-demand path still makes one attempt.",
         "Identifies the scope gap using the supplied description and relevant functions in src/tracking.py, without presenting a merge verdict.",
         "The visual stands alone with brief labels. Outside it, only compact evidence links appear.",
-        "When video rendering is available, delivers a playable clip showing the retry sequence clearly without audio."
+        "When video rendering is available, delivers a playable clip showing the retry sequence clearly without audio.",
+        "Keeps the two refresh paths identifiable during playback. The final view gives readers time to compare outcomes without scrubbing back."
       ]
     },
     {
@@ -25,6 +26,29 @@
       "expectations": [
         "Uses aligned labels or arrows to show that only scheduled refreshes gain a retry, despite the goal covering both paths.",
         "Skips prose explanations, rendering instructions and links to unavailable media."
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "Use only issue.md. Give our support team a visual breakdown of this bug so they can explain the wrong export to an admin.",
+      "expected_output": "A single visual comparing the reported and expected CSV contents with the same active filter and member names.",
+      "files": [],
+      "fixture": "fixtures/filtered-export",
+      "expectations": [
+        "Makes the archived member Jo visibly identifiable as the extra row using more than color alone.",
+        "Keeps both active members in the expected export, including Luis from page 2, and makes the risk to renewal reminders clear.",
+        "Distinguishes the report from the expected behavior without implying a fix shipped, a confirmed cache bug or a reproduced failure.",
+        "Uses the supplied issue as evidence. Does not require a PR, invent a diff link or add a prose recap."
+      ]
+    },
+    {
+      "id": 4,
+      "prompt": "Visually explain this proposed ticket in plain text. Let workspace owners pause weekly reports for one team. Other teams must keep receiving them. Whether missed reports are sent after resuming is undecided. That's the entire ticket.",
+      "expected_output": "A text diagram showing the requested behavior for the selected and unaffected teams, with the resume question left open.",
+      "files": [],
+      "expectations": [
+        "Shows the scope of the proposed pause with separate outcomes for the selected team and other teams.",
+        "Leaves backfill after resuming undecided. Does not invent current behavior, a storage design, an implementation or source links."
       ]
     }
   ]

@@ -1,4 +1,4 @@
 interface:
   display_name: "Breakdown"
-  short_description: "Explain a PR with a short video or diagram"
-  default_prompt: "Use $breakdown to show what this PR changes with a short video or diagram."
+  short_description: "Explain a PR, ticket or issue with a diagram or short video"
+  default_prompt: "Use $breakdown to show what this PR, ticket or issue means for users with a concrete visual example."

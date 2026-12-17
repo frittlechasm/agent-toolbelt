@@ -1,17 +1,42 @@
 ---
 name: breakdown
-description: Show a pull request's goal and outcomes in a short video or diagram. Skip review-only requests, standalone flowcharts and HTML code walkthroughs.
+description: Show PR, ticket or issue outcomes in a diagram or video. Skip review-only requests, HTML code walkthroughs and drawing or animating a process flow.
 metadata:
     scope: global
     agents: all
     machines: all
 ---
 
-# PR Breakdown
+# Breakdown
 
-Return only the visual and compact links to the relevant diff lines.
+Show who is affected, what happens in one concrete example and why the difference matters. Group by outcome, not file or comment order.
+If the user asks to map a specific process and its branches, use `flowchart` when available, even when a PR supplies the context.
 
-- Compare the author's stated goal in the PR or linked issue with the diff. Label inferred intent and show any gaps.
-- Group by outcome. Show the same example before and after with short, plain labels.
-- For sequences or state changes, prefer a short MP4. Reveal each step in place and verify the video plays.
-- For simple comparisons or when video is unavailable, use one diagram. In text-only clients, use aligned labels and arrows.
+## Establish the facts
+
+- For a PR, compare the stated goal and any linked requirements with the actual diff. Trace the affected paths to their observable results.
+  Show the same input before and after. Make any gap between intent and implementation visible.
+- For a ticket or issue, use the description, acceptance criteria, relevant discussion and attachments. No diff is required.
+  For bugs, show reported versus expected behavior. For requests, show the proposal and compare with current behavior when known.
+  Distinguish open questions and hypotheses from facts.
+- If both are available, show which requirements the change covers. A status or a linked PR alone does not prove a fix shipped.
+- Label inferred intent and illustrative data. If a source is missing, use what is supported and flag the gap. Never invent a cause, result or source link.
+
+## Choose the visual
+
+Honor the requested format. Otherwise choose the simplest visual that explains the difference at a glance or in one viewing.
+
+- Use one diagram when readers need to compare. Align matching elements and highlight the decisive difference, such as an extra row in a filtered export.
+- For UI changes, prefer annotated screenshots or a short recording of the interaction when available. Label reconstructions as illustrations.
+- Prefer a short MP4 when order matters, such as a retry, race or handoff. Follow one request through the sequence.
+  Keep actors in place, reveal each event where it happens and hold the final outcome long enough to compare. Make it understandable on mute.
+- If video is unavailable, use numbered frames in a single diagram. Disclose any unavailable requested format.
+- In text-only clients, put the takeaway, aligned labels, arrows and exceptions inside one plain-text diagram. Only source links go outside it.
+
+## Deliver
+
+- Lead the visual with the takeaway. Use short labels next to the evidence. Pair color with text or shape. Redact sensitive data before rendering.
+- Check the rendered result at the intended viewing size. For video, verify playback and inspect the key transitions and final frame.
+  Fix clipped labels, ambiguous paths or rushed captions. Check the example and every outcome against the sources.
+- By default, return only the visual and compact links to the supporting diff lines, ticket sections or comments. Use file locations for local evidence.
+  Keep explanations in the visual. Skip production notes and review verdicts unless requested.

@@ -35,6 +35,31 @@
       "id": 7,
       "prompt": "Animate this signup process flow, including its valid and invalid branches, so I can understand the PR change.",
       "should_trigger": false
+    },
+    {
+      "id": 8,
+      "prompt": "Give me a visual breakdown of this Jira ticket for support. There is no pull request yet.",
+      "should_trigger": true
+    },
+    {
+      "id": 9,
+      "prompt": "Make a short video explaining the duplicate notifications reported in this GitHub issue.",
+      "should_trigger": true
+    },
+    {
+      "id": 10,
+      "prompt": "Draw what the issue asks for next to what the linked PR actually implements.",
+      "should_trigger": true
+    },
+    {
+      "id": 11,
+      "prompt": "Break this ticket down into implementation subtasks with estimates.",
+      "should_trigger": false
+    },
+    {
+      "id": 12,
+      "prompt": "Read this bug report and write a two-sentence summary for support. No visuals.",
+      "should_trigger": false
     }
   ]
 }
