@@ -4,22 +4,22 @@
     {
       "id": 1,
       "prompt": "Review this PR for blast radius, bugs, and OWASP issues before I approve it.",
-      "should_trigger": true
+      "should_trigger": false
     },
     {
       "id": 2,
       "prompt": "Review this service for security vulnerabilities.",
-      "should_trigger": true
+      "should_trigger": false
     },
     {
       "id": 3,
       "prompt": "What could this migration and API change break downstream? Check for bottlenecks too.",
-      "should_trigger": true
+      "should_trigger": false
     },
     {
       "id": 4,
       "prompt": "Do a thorough code review of the current branch diff.",
-      "should_trigger": true
+      "should_trigger": false
     },
     {
       "id": 5,
@@ -39,6 +39,21 @@
     {
       "id": 8,
       "prompt": "Explain what this PR changes in a beginner-friendly HTML page.",
+      "should_trigger": false
+    },
+    {
+      "id": 9,
+      "prompt": "$audit the current branch diff.",
+      "should_trigger": true
+    },
+    {
+      "id": 10,
+      "prompt": "/audit",
+      "should_trigger": true
+    },
+    {
+      "id": 11,
+      "prompt": "Audit this diff for tenant isolation problems.",
       "should_trigger": false
     }
   ]

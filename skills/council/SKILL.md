@@ -27,7 +27,7 @@ Give both the same brief and original test output, screenshots, or clips. Keep r
 ## Code reviews
 
 - Keep the same base and full scope across rounds, including uncommitted work.
-- Include the [audit](../audit/SKILL.md) checklist, unchanged dependencies, and downstream consumers.
+- Include the `$audit` checklist, unchanged dependencies, and downstream consumers.
 - For each rule the change must preserve, ask both reviewers how a realistic case could break it.
 - Ask them to flag changes beyond the request or accepted findings.
 

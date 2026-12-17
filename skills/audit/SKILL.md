@@ -1,6 +1,6 @@
 ---
 name: audit
-description: Review code or changes for blast radius, correctness, performance, and security. Not for simplification-only or visual UI critique.
+description: Invoke only when user or another skill calls $audit or /audit explicitly.
 metadata:
     scope: global
     agents: claude, codex, antigravity
