@@ -1,6 +1,6 @@
 ---
 name: breakdown
-description: Summarize a pull request visually, showing what changes and what the author aims to achieve.
+description: Show a pull request's goal and outcomes in a short video or diagram. Skip review-only requests, standalone flowcharts and HTML code walkthroughs.
 metadata:
     scope: global
     agents: all
@@ -9,10 +9,9 @@ metadata:
 
 # PR Breakdown
 
-- Use the PR’s own diff and the author’s description or associated issue ticket.
-- Label inferred intent and show any gap between the goal and the implementation.
-- Link key claims to the diff.
+Return only the visual and compact links to the relevant diff lines.
 
-- Group changes by outcome in a compact visual.
-- Use before and after where helpful.
-- Animate when motion clarifies a sequence or state change.
+- Compare the author's stated goal in the PR or linked issue with the diff. Label inferred intent and show any gaps.
+- Group by outcome. Show the same example before and after with short, plain labels.
+- For sequences or state changes, prefer a short MP4. Reveal each step in place and verify the video plays.
+- For simple comparisons or when video is unavailable, use one diagram. In text-only clients, use aligned labels and arrows.

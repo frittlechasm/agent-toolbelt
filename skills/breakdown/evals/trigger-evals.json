@@ -18,7 +18,22 @@
     },
     {
       "id": 4,
-      "prompt": "Create a standalone HTML walkthrough that teaches me every changed line of this commit.",
+      "prompt": "Create a standalone HTML walkthrough that teaches me every changed line of this PR.",
+      "should_trigger": false
+    },
+    {
+      "id": 5,
+      "prompt": "Can you make a short video showing how this PR changes retries on timeout?",
+      "should_trigger": true
+    },
+    {
+      "id": 6,
+      "prompt": "Re-review this PR now that the author has pushed fixes. Are any blockers left?",
+      "should_trigger": false
+    },
+    {
+      "id": 7,
+      "prompt": "Animate this signup process flow, including its valid and invalid branches, so I can understand the PR change.",
       "should_trigger": false
     }
   ]

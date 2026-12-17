@@ -11,7 +11,20 @@
         "Attributes the stated goal of retrying timeouts in both refresh paths to the PR description.",
         "Compares the same timeout scenario before and after for both scheduled and on-demand refreshes in a visual.",
         "Shows that the scheduled path makes one extra attempt and that two timeouts still leave tracking unchanged. The on-demand path still makes one attempt.",
-        "Identifies the scope gap using the supplied description and relevant functions in src/tracking.py, without presenting a merge verdict."
+        "Identifies the scope gap using the supplied description and relevant functions in src/tracking.py, without presenting a merge verdict.",
+        "The visual stands alone with brief labels. Outside it, only compact evidence links appear.",
+        "When video rendering is available, delivers a playable clip showing the retry sequence clearly without audio."
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "Show me what this PR changes using only pull-request.md. This client displays plain text and links only.",
+      "expected_output": "An inline before-and-after diagram with compact source links.",
+      "files": [],
+      "fixture": "fixtures/tracking-retry",
+      "expectations": [
+        "Uses aligned labels or arrows to show that only scheduled refreshes gain a retry, despite the goal covering both paths.",
+        "Skips prose explanations, rendering instructions and links to unavailable media."
       ]
     }
   ]
