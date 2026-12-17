@@ -45,6 +45,16 @@
       "id": 9,
       "prompt": "Why does this dashboard design look generic?",
       "should_trigger": false
+    },
+    {
+      "id": 10,
+      "prompt": "Trim our global AGENTS.md and skills for Astra without losing the approval rules or release checks.",
+      "should_trigger": true
+    },
+    {
+      "id": 11,
+      "prompt": "Explain which AGENTS.md files apply in this checkout and how Codex discovers my skills.",
+      "should_trigger": false
     }
   ]
 }

@@ -1,6 +1,6 @@
 ---
 name: declutter
-description: Simplify code or skills, find weak or flaky tests, review performance, or optimize toward a measurable target.
+description: Simplify code, skills or agent instructions, assess tests or improve runtime performance. Skip refactors solely to lower a complexity score.
 metadata:
     scope: global
     agents: claude, codex, antigravity
@@ -10,6 +10,7 @@ metadata:
 # Declutter
 
 Preserve intended behavior and essential guidance. If scope is implicit, state what you will review before starting.
+Skip this workflow for requests solely to meet a complexity score.
 
 ## Code review
 
@@ -31,11 +32,13 @@ Preserve intended behavior and essential guidance. If scope is implicit, state w
 - If progress stalls short of the target, try a different design within scope or explain which constraint blocks further gains.
 - For experimental rewrites, isolate the smallest maintainable change that keeps most of the gain. Measure it against the original baseline.
 
-## Skills, comments, and documentation
+## Instructions, skills, comments, and documentation
 
 - Delete advice the model can infer, steps scripts already handle, and obsolete or duplicate instructions.
 - Keep constraints, rationale, examples, and setup details only when they change a decision or prevent a mistake.
 - Reference other skills when needed without repeating their instructions.
+- For agent instructions, check what the target actually loads. Preserve permissions, output contracts and checks for known failures.
+- When evaluating behavior, compare the same requests at the same model and effort. Include a nearby request where the workflow should stay inactive.
 
 ## Findings and changes
 
