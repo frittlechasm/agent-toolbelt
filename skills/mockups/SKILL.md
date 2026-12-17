@@ -17,17 +17,13 @@ Create one self-contained `.html` file that makes UI directions easy to compare.
 - Show every required element and state in every variant, with the same content, data, viewport, and scope unless the user wants those compared.
 - Ask for missing essential content or constraints; do not invent product details.
 - Follow any supplied design system, references, and preferences. Otherwise start from the product, its users, their tools, and their main task, not trends.
-- Before coding, privately define each direction's target feeling, layout idea, signature element, and restraint rule.
-- Give each direction one bold choice and keep the rest calm. Use references as a quality bar, not something to copy.
-- If directions still feel alike and the user gave no visual direction, use a different private random-string seed for each.
+- Give each direction one distinctive design choice that supports the user's main task. Keep required navigation and the design system consistent.
 
 ## Variants
 
 - Make three by default, or the requested count, labelled `A`, `B`, `C`, and so on.
   Show only the label and the mock unless asked, and do not imply a favorite.
-- Vary layout, hierarchy, navigation, density, or controls. Color, type, spacing, or decoration alone is not a new direction.
-  Do not reuse one page shell or header layout across variants, or restyle the same markup with CSS.
-- Keep each variant consistent within itself.
+- Vary layout, hierarchy, navigation, density, or controls. If two options differ only in styling, rethink how users find or act on the main information.
 - Stack variants vertically in order unless the user asks for another arrangement. Keep the page neutral and matching surfaces the same size.
 - Keep the target viewport; put fixed desktop or mobile surfaces in their own horizontal scroller if needed.
 
@@ -49,11 +45,6 @@ Create one self-contained `.html` file that makes UI directions easy to compare.
 
 ## Verify
 
-- Render and screenshot at narrow and desktop widths. Confirm every requirement is in every variant and the variants differ in structure,
-  not only in CSS applied to shared markup.
-- Critique the screenshots privately with the `critique` skill and fix its top problems in one or two passes; clipping and overflow fixes alone do not count.
-- Remove anything that adds no information, hierarchy, identity, or required behavior, but keep elements the user selected or required.
-- Remove generic defaults the direction does not need: stock hero layouts, arbitrary gradients or glows, random accent colors,
-  extra containers, decorative labels, and repeated rounded cards.
-- Check labels, sizes, clipping, overflow, semantics, focus styles, and reduced motion before delivery.
+- Inspect narrow and desktop screenshots with the `critique` skill. Check that every variant shows the same required data and states.
+- Fix material usability or visual problems and recheck the affected views. Check clipping, overflow, semantics, focus and reduced motion.
 - Present the variants and wait for the user's pick before touching production code or assets, unless they asked you to choose and implement.
