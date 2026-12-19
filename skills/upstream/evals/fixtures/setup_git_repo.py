@@ -16,6 +16,7 @@ SCENARIOS = {
     "rebase-conflict",
     "dirty-worktree",
     "unique-dev",
+    "remote-only-feature",
     "dev-merge-conflict",
     "corrupt-rebase",
 }
@@ -179,6 +180,14 @@ def configure_scenario(repo: Path, scenario: str, base: str) -> None:
 
     branches = create_normal_features(repo)
     create_dev(repo, branches)
+
+    if scenario == "remote-only-feature":
+        git(repo, "checkout", "-q", "--detach", "feature/auth")
+        commit_file(repo, "remote-auth.txt", "require MFA\n", "Require MFA")
+        git(repo, "push", "-q", "origin", "HEAD:refs/heads/feature/auth")
+        git(repo, "checkout", "-q", "feature/auth")
+        commit_file(repo, "local-auth.txt", "log sign-ins\n", "Log sign-ins")
+        return
 
     if scenario == "unique-dev":
         git(repo, "checkout", "-q", "dev")

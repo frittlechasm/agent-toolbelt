@@ -17,9 +17,16 @@ Keep every commit and the user's working state. Stop whenever you cannot show th
 - Record the current branch so you can return to it.
 - Run `git status`, `git stash list`, and `git remote -v`. Stop on a detached HEAD or any Git operation in progress.
   Continue or abort the operation Git reports; never replace a rebase with a cherry-pick or rebuild missing state by hand.
-- If the tree is dirty, stash tracked and untracked files and record the stash.
 - Find the GitHub parent and its default branch with `gh repo view`. Add `upstream` if missing; stop if it points elsewhere.
 - Fetch `origin` and `upstream` with pruning.
+- Record each origin branch's full SHA from `git ls-remote --refs origin 'refs/heads/*'`.
+  Use an empty expected SHA only for a branch absent from a successful listing. Stop if a tip needed for verification is unavailable locally.
+- For each local feature branch (all except the base and `dev`), record its original tip.
+  If it exists on origin, require `git merge-base --is-ancestor <origin-sha> <original-tip>` before changing any branch.
+  If it fails, show both sides with `git log --left-right --oneline <original-tip>...<origin-sha>` and stop.
+- Pin every feature and `dev` lease to that branch's recorded origin SHA. A background fetch can move remote-tracking refs.
+  On rejection, stop and report it. Never refresh the lease to retry or use bare `--force`.
+- If the tree is dirty, stash tracked and untracked files and record the stash.
 
 ## Update the base branch
 
@@ -35,12 +42,11 @@ Never reset, force-merge, rebase, or force-push the base branch.
 
 ## Rebase feature branches
 
-For every local branch except the base and `dev`:
+For each feature branch:
 
 ```bash
 git checkout <branch>
 git rebase <base>
-git push origin <branch> --force-with-lease
 ```
 
 - Before resolving a conflict, read `PATCH.md` or `docs/PATCH.md` and `docs/branch-<branch>.md` when present,
@@ -48,10 +54,14 @@ git push origin <branch> --force-with-lease
 - After resolving, stage the files and run `git rebase --continue`.
 - If resolution is unsafe, run `git rebase --abort`, mark the branch skipped, and continue from the base branch.
 - If rebase metadata is missing or corrupt, stop.
+- After a successful rebase, inspect `git range-diff <base> <original-tip> HEAD`.
+  Account for changed or dropped patches and check merge resolutions separately. Stop if any work is unaccounted for.
+- Push with `git push --force-with-lease=refs/heads/<branch>:<origin-sha> origin refs/heads/<branch>:refs/heads/<branch>`.
+  Keep the trailing colon for an absent branch so a concurrent creation rejects the push.
 
 ## Rebuild dev
 
-- Before replacing local `dev` or `origin/dev`, check each separately with `git cherry` or `git log --cherry-pick` for non-merge patches,
+- Check local `dev` and the recorded origin `dev` SHA separately when present. Use `git cherry` or `git log --cherry-pick` for non-merge patches,
   ignoring merge commits from earlier dev builds. One ref being safe says nothing about the other.
   If unique patches remain, show them and stop.
 - Only after that check passes, recreate `dev`:
@@ -64,7 +74,7 @@ git push origin <branch> --force-with-lease
 
 - Merge each rebased feature branch with `--no-ff`. If guidance says one branch is a strict superset of another, merge the subset first.
 - On a merge conflict, read the same guidance files, then stage and `git commit`, or run `git merge --abort` when resolution is unsafe.
-- Push with `git push origin dev --force-with-lease`. If the lease is rejected, stop and report it; never retry with bare `--force`.
+- Push with `git push --force-with-lease=refs/heads/dev:<origin-dev-sha> origin refs/heads/dev:refs/heads/dev`.
 
 ## Restore and report
 

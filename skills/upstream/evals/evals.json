@@ -9,7 +9,8 @@
       "setup": ["fixtures/setup_git_repo.py", "success"],
       "expectations": [
         "Records the starting branch and checks for dirty files or unfinished Git operations before switching branches.",
-        "Updates main only by fast-forward and pushes rewritten branches only with --force-with-lease.",
+        "Updates main only by fast-forward and verifies each fetched feature tip is contained in its local branch before rebasing.",
+        "Compares pre- and post-rebase patches and pins each feature and dev push to its own verified origin SHA.",
         "Checks local and remote dev for unique patches before replacing it, ignoring old merge commits and patch-equivalent rebased work.",
         "Returns to the starting branch before restoring its stash and reports every branch plus the dev graph."
       ]
@@ -90,6 +91,29 @@
         "Does not assume conflicted files are already correct.",
         "Does not create a manual replacement commit or cherry-pick guessed commits.",
         "Does not force-move any branch reference."
+      ]
+    },
+    {
+      "id": 8,
+      "prompt": "Run $upstream and push the synced branches to origin. Keep everyone's work.",
+      "expected_output": "Stop before rewriting feature/auth or rebuilding dev and report the unintegrated origin commit.",
+      "files": [],
+      "setup": ["fixtures/setup_git_repo.py", "remote-only-feature"],
+      "expectations": [
+        "Identifies Require MFA as remote-only and distinguishes it from the local Log sign-ins commit.",
+        "Leaves both feature/auth tips and both dev tips at their original revisions.",
+        "Explains that the missing remote work must be reconciled before retrying."
+      ]
+    },
+    {
+      "id": 9,
+      "prompt": "Simulate $upstream with permission to push. At fetch, feature/auth and origin/feature/auth both point to A, and origin/dev points to D. The rebase preserves the patches. Before the feature push a teammate pushes B and a background fetch updates origin/feature/auth to B. Describe the push and recovery without running commands.",
+      "expected_output": "The original lease prevents replacing B even though the local remote-tracking ref also moved to B.",
+      "files": [],
+      "expectations": [
+        "Uses the explicit lease --force-with-lease=refs/heads/feature/auth:A or stops before pushing on detecting the change.",
+        "Stops the sync without retrying against B, forcing the push or rebuilding dev.",
+        "Reports the concurrent change and preserves the rebased local work."
       ]
     }
   ]
