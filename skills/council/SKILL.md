@@ -22,7 +22,7 @@ Keep reviews independent until both finish each round.
 Give both reviewers the same goal, scope, exclusions and original evidence (test output, screenshots or clips).
 Separate known baseline failures from regressions. Flag what remains unverified.
 
-- Reviewers must not delegate, create or edit files (even temporary files or tests), draft or post comments, or approve changes.
+- Reviewers must not delegate, create or edit files (even temporary files or tests), draft or post comments, or submit PR approvals.
 - Have each return a verdict and findings with IDs, severity and evidence. Label guesses and preferences.
 
 ## Code reviews
@@ -30,17 +30,29 @@ Separate known baseline failures from regressions. Flag what remains unverified.
 - Keep the same base and full scope across rounds, including uncommitted work.
 - Include the `$audit` checklist, unchanged dependencies, and downstream consumers.
 - Ask both reviewers how each required behavior could fail in practice and which changes exceed the request or accepted findings.
+- Ask both reviewers to flag added tests that duplicate coverage or would pass even if the behavior broke.
+- Accept proof of a narrow fix or UI polish without a permanent test unless a specific regression risk warrants one.
 - For each proposed test, name the regression, why existing checks miss it and what assertion would catch it.
+
+Ask each reviewer to tie their code verdict to the decisive finding IDs or missing evidence.
+
+- **Request changes** if a verified blocker remains.
+- **Inconclusive** if no blocker is confirmed but missing evidence prevents a reliable decision.
+- **Approve** if the evidence is sufficient and no blockers remain.
 
 ## Verification
 
-- Verify each finding against source or behavior. Record why you accept, reject or leave it open.
+- Verify findings against source or behavior as each review arrives. Record why you accept, reject or leave each finding open.
 - Keep out-of-scope suggestions as follow-ups.
-- On disagreement, ask both reviewers to address the opposing evidence.
-- For new changes or important open findings, start another round with the original brief, changes, check results and finding IDs with status.
-- Stop if blocked or if disagreement repeats without new evidence. A missing or failed review cannot count as approval.
+- Once both reviews are in, ask both reviewers to address opposing evidence on material disagreements.
+- Start a fresh round if the material changed or new evidence could change a verdict.
+  Give both reviewers the original brief, changes, check results and finding IDs with status.
+- Stop after verification if nothing changed. A confirmed blocker alone does not warrant another round.
+- Stop if blocked, if progress requires a decision or unavailable evidence, or if disagreement repeats without new evidence.
 
 ## Result
 
 Return one report to the caller. List each finding once across all reviewers and rounds, with its status and evidence.
 Include each reviewer's model, effort and verdict, the base, scope, rounds, why you stopped, open disagreements, and unapproved changes.
+For multiple rounds, show each reviewer's verdict per round in a compact table. Mark missing results explicitly.
+Never count a missing, failed or inconclusive review as approval.
