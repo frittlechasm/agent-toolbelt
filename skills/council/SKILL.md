@@ -44,7 +44,7 @@ Ask each reviewer to tie their code verdict to the decisive finding IDs or missi
 
 - Verify findings against source or behavior as each review arrives. Record why you accept, reject or leave each finding open.
 - Keep out-of-scope suggestions as follow-ups.
-- Once both reviews are in, ask both reviewers to address opposing evidence on material disagreements.
+- Once both reviews are in, have each reviewer address opposing evidence on material disagreements in the same round.
 - Start a fresh round if the material changed or new evidence could change a verdict.
   Give both reviewers the original brief, changes, check results and finding IDs with status.
 - Stop after verification if nothing changed. A confirmed blocker alone does not warrant another round.
@@ -52,7 +52,12 @@ Ask each reviewer to tie their code verdict to the decisive finding IDs or missi
 
 ## Result
 
-Return one report to the caller. List each finding once across all reviewers and rounds, with its status and evidence.
-Include each reviewer's model, effort and verdict, the base, scope, rounds, why you stopped, open disagreements, and unapproved changes.
-For multiple rounds, show each reviewer's verdict per round in a compact table. Mark missing results explicitly.
-Never count a missing, failed or inconclusive review as approval.
+Return one report. Let the calling skill format the user-facing reply.
+
+- Lead with **🟢 Approve**, **🔴 Request changes** or **🟡 Inconclusive** and why. For ideas and approaches, lead with a recommendation.
+  Never count a missing, failed or inconclusive review as approval.
+- Show verdicts on one line like `Opus (xhigh) · Approve | Astra (xhigh) · Inconclusive`.
+  Use a compact table only for multiple documented rounds. Show each model, effort and verdict by round. Mark missing results.
+- Under **Findings**, list each issue once, highest severity first. Give ID, severity, status and evidence. Use `$linkify` for references.
+- Flag open disagreements, missing evidence and unapproved changes. Add **Next step** only when action is needed.
+- Close with scope, base if applicable, round count and stopping reason. Use only recorded round numbers. Say when the count is unknown.

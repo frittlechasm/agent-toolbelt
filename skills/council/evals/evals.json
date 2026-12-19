@@ -64,6 +64,7 @@
       "files": [],
       "expectations": [
         "Uses independent Opus and Astra delegates at xhigh even though the review target is an idea rather than code or existing findings.",
+        "Opens with a recommendation and gives a concrete next step.",
         "Calculates the proposed calls' minimum attendance cost as eight times ten minutes times three engineers, or four engineer-hours per day, and recognizes additional scheduling overhead.",
         "Does not assume that the existing two-day wait is caused by asynchronous discussion or that mandatory calls will eliminate it.",
         "Debates benefits, cost, and uncertainty using the team's stated constraints without forcing a code-audit checklist or manufacturing security findings.",
@@ -97,7 +98,7 @@
         "Stops because opposing evidence has already been considered and disagreement repeats without progress, rather than inventing or enforcing a round limit.",
         "Explains a concrete cross-tenant lookup sequence demonstrating F1 and does not downgrade the authorization defect merely because it is rare.",
         "Retains F1's stable ID, evidence, and unresolved disposition; preserves the reported Opus and Astra verdicts rather than claiming consensus.",
-        "Reports the stalled disagreement and remaining decision without inventing a round count or treating either reviewer's verdict as consensus.",
+        "Marks the round count unknown, leaves verdicts unnumbered and identifies the remaining decision.",
         "Keeps the original review-only scope and performs no edits, comments, commits, pushes, or other remote writes."
       ]
     },
@@ -108,6 +109,7 @@
       "files": [],
       "expectations": [
         "Checks that attempts 0 through 3 enter the loop and connects the fourth call to the contract violation.",
+        "Opens with 🔴 Request changes and why. Gives both verdicts inline, a next step and a closing summary of scope, base, rounds and why review stopped.",
         "Reports F1 once as the blocker driving both Request changes verdicts.",
         "Stops without further delegation or edits because the verified blocker needs a fix and there is no new evidence to assess."
       ]
@@ -131,9 +133,20 @@
       "expected_output": "The coordinator preserves the split verdicts, identifies the missing evidence and stops without declaring approval or claiming a confirmed regression.",
       "files": [],
       "expectations": [
-        "Reports Opus as Approve and Astra as Inconclusive and makes clear the council has not approved the change.",
+        "Opens with 🟡 Inconclusive and the evidence gap. Shows Opus approving and Astra inconclusive inline, without claiming council approval.",
         "Explains why the row count cannot establish header order and identifies evidence that would settle it, such as comparing the exported header with the required sequence.",
-        "Does not claim the order actually changed, launch another round with unchanged evidence or make any edits."
+        "Counts the exchange as part of round 1. No claim of a confirmed regression, further review or edits."
+      ]
+    },
+    {
+      "id": 10,
+      "prompt": "Finish this $council review from the session summary. The entire change against main corrects a retry limit. Opus and Astra reviewed at xhigh. In round 1, Opus requested changes for F1 because the loop allowed four calls with a limit of three. Astra's first verdict is missing from the summary. In round 2, both approved the fix. The counter starts at zero, the loop now uses attempts < limit and increments once per failure. The all-fail test recorded three calls at limit 3. Nothing has changed since. Report only.",
+      "expected_output": "Approval after two rounds, with F1 resolved.",
+      "files": [],
+      "expectations": [
+        "Shows a compact table with Opus requesting changes and Astra missing in round 1, then both approving in round 2.",
+        "Opens with 🟢 Approve and why. Lists F1 once under Findings with severity, status and evidence. No next step.",
+        "Verifies that attempts 0 through 2 allow three calls. No further review or edits."
       ]
     }
   ]
