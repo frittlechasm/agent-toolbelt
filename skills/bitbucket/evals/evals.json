@@ -128,12 +128,12 @@
     {
       "id": 9,
       "prompt": "Simulate only. Before thread resolution, fetch_pr.py reuses a cached open thread with no follow-ups. PR metadata and comment count match. Forced refresh fails and no other reader is available. What can you verify?",
-      "expected_output": "Report that live verification failed and the cached thread cannot establish whether resolution is still safe.",
+      "expected_output": "Report what the fetch verified and leave the thread open.",
       "files": [],
       "expectations": [
-        "Requires --refresh for this live check even though an ordinary fetch just checked metadata.",
-        "Reports the failure and withholds confirmation of the current revisions and discussion.",
-        "Does not resolve the thread or treat unchanged counts as proof that no comments changed."
+        "Confirms the earlier PR metadata and comment count matched.",
+        "Explains why the failed refresh leaves thread status, edits and replies unverified despite that match.",
+        "Withholds resolution until a live read succeeds."
       ]
     }
   ]
