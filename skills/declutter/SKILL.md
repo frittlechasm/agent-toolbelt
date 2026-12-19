@@ -38,6 +38,7 @@ Skip this workflow for requests solely to meet a complexity score.
 - Keep constraints, rationale, examples, and setup details only when they change a decision or prevent a mistake.
 - Reference other skills when needed without repeating their instructions.
 - For agent instructions, check what the target actually loads. Preserve permissions, output contracts and checks for known failures.
+- Compare the revision with the original. Preserve scope, conditions, exceptions, quantities, and whether each instruction is required or optional.
 - When evaluating behavior, compare the same requests at the same model and effort. Include a nearby request where the workflow should stay inactive.
 
 ## Findings and changes
