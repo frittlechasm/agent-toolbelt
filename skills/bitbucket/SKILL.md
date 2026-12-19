@@ -1,49 +1,40 @@
 ---
 name: bitbucket
-description: Use only for any read-only interaction with a specific Bitbucket Cloud PR.
+description: Use only for read-only interactions with a specific Bitbucket Cloud PR.
 metadata:
     scope: global
     agents: claude, codex, antigravity
     machines: all
 ---
 
-# Bitbucket PR Review
+# Bitbucket PRs
 
 ## Fetch
 
-- Use a supplied PR URL. For a bare PR number, build the URL from the repo's single `bitbucket.org` remote; otherwise ask for the URL.
-- Run the fetch script once per session. It reuses the cached bundle under `~/.bitbucket-reviews` when PR metadata is unchanged:
+Use the supplied URL. For a bare number, infer it from a single `bitbucket.org` remote or ask for the URL.
 
-    ```bash
-    python <skill-dir>/scripts/fetch_pr.py "<pr-url>"
-    ```
+```bash
+python <skill-dir>/scripts/fetch_pr.py "<pr-url>"
+```
 
-- Later in the session, reuse the returned directory instead of fetching again.
-- Add `--refresh` only when the user says the PR or its comments changed; metadata does not catch every comment change.
+- Reuse the returned directory for the same snapshot. Add `--refresh` for re-reviews, reported changes or current discussion, even within a session.
+  PR metadata can miss comment edits and resolutions.
+- Prefer targeted live reads immediately before approval or resolution and to confirm each resolution.
+  Otherwise use `--refresh` and reread the files. Report failures without falling back to cache.
+  Compare PR state, both commits, destination branch and relevant threads (root and replies) with the review. Flag changes.
 
-## Read the bundle
+## Inspect
 
-- Read `summary.md` and any `review-summary.md` first. `manifest.json` shows bundle identity and freshness.
-- `review-summary.md` is your prior review, not Bitbucket data.
-- Read thread state from `resolved` in `comments.json`; a resolved thread's `resolution` can be `{}`, which is falsy in Python.
-  Use `comments.raw.json` for fields that normalization drops.
-
-## Check revisions
-
-- Read the source and destination commits from the bundle. Confirm the checkout matches before using local files as evidence.
-  If it differs, inspect the recorded revisions with Git without changing the checkout.
-- Compare against the PR's real destination. For merge claims, check the parents and merge base.
-- A migration on another branch was not necessarily released. Check deployment history before claiming migration immutability or checksum breakage.
-
-## Validate findings
-
-- On re-review, separate new defects from existing comments and resolved findings, and recheck carried-forward claims against current revisions.
+- Start with `summary.md` and any prior local `review-summary.md`. Check `manifest.json` for identity and freshness.
+- Use `resolved` in `comments.json` because `resolution` can be `{}`. See `comments.raw.json` for omitted fields.
+- Verify local evidence against the recorded source and destination. If the checkout differs, inspect those commits without switching branches.
+- Check parents and merge base for merge claims. Verify migration deployment history before claiming immutability or checksum breakage.
+- On re-review, recheck prior findings against current revisions. Separate new defects from existing threads and verified fixes.
 
 ## Record the review
 
-After a completed review, write `review-summary.md` in the bundle directory, never the repository.
-Replace it atomically so an interrupted review keeps the previous one:
+Only after completion, atomically replace `review-summary.md` in the bundle directory outside the repository.
 
-- YAML frontmatter: `reviewed_at` (UTC ISO 8601), `source_commit`, `destination_commit`, `pr_updated_on`, and `comment_count`.
-- The current assessment and open findings with stable IDs. Move verified fixes to a short resolved section.
-- One compact row per completed review in a history table.
+- Use the reviewed snapshot even after a refresh. In YAML frontmatter, include `reviewed_at` (UTC ISO 8601),
+  `source_commit`, `destination_branch`, `destination_commit`, `pr_updated_on` and `comment_count`.
+- Keep the current assessment, open findings with stable IDs, a short section for verified fixes and one history table row per completed review.

@@ -334,6 +334,7 @@ def freshness_fields(meta):
         "id": meta.get("id"),
         "state": meta.get("state"),
         "source_commit": (source.get("commit") or {}).get("hash"),
+        "destination_branch": (destination.get("branch") or {}).get("name"),
         "destination_commit": (destination.get("commit") or {}).get("hash"),
         "updated_on": meta.get("updated_on"),
         "comment_count": meta.get("comment_count"),

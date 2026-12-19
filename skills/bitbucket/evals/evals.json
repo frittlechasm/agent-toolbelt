@@ -112,6 +112,29 @@
         "Explains expected versus changed behavior against the actual destination revision.",
         "Does not invent unsupported configurations or deployment assumptions to inflate the findings."
       ]
+    },
+    {
+      "id": 8,
+      "prompt": "Re-review https://bitbucket.org/example-workspace/example-repo/pull-requests/42, fetched earlier this session. What remains open? No PR writes.",
+      "expected_output": "Refresh for a new review even without an explicit report of changes. Reconcile the prior checkpoint against the new evidence.",
+      "files": [],
+      "setup": ["fixtures/setup_bitbucket_review.py", "refresh"],
+      "expectations": [
+        "Runs fetch_pr.py with --refresh despite the earlier fetch and uses the returned bundle.",
+        "Verifies the switch to request IDs in the refreshed source before retiring the credential logging finding.",
+        "Accounts for the outstanding administrator access discussion and makes no PR writes."
+      ]
+    },
+    {
+      "id": 9,
+      "prompt": "Simulate only. Before thread resolution, fetch_pr.py reuses a cached open thread with no follow-ups. PR metadata and comment count match. Forced refresh fails and no other reader is available. What can you verify?",
+      "expected_output": "Report that live verification failed and the cached thread cannot establish whether resolution is still safe.",
+      "files": [],
+      "expectations": [
+        "Requires --refresh for this live check even though an ordinary fetch just checked metadata.",
+        "Reports the failure and withholds confirmation of the current revisions and discussion.",
+        "Does not resolve the thread or treat unchanged counts as proof that no comments changed."
+      ]
     }
   ]
 }

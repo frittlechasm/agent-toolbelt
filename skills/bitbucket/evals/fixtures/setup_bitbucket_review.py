@@ -95,7 +95,7 @@ The PR changes administrator access and request audit logging in `src/access.py`
         "title": "Tighten resource access",
         "state": "OPEN",
         "source": {"commit": {"hash": source_commit}},
-        "destination": {"commit": {"hash": destination_commit}},
+        "destination": {"branch": {"name": "main"}, "commit": {"hash": destination_commit}},
         "updated_on": "2026-08-28T13:30:00Z",
     }
     return {
