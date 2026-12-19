@@ -1,0 +1,4 @@
+interface:
+  display_name: "Catch Up"
+  short_description: "Check where a task stands and what to do next"
+  default_prompt: "Use $catchup to check where we left off, what has changed, and what you recommend next."

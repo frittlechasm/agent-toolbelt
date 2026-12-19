@@ -1,0 +1,65 @@
+{
+  "skill_name": "catchup",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "$catchup",
+      "should_trigger": true
+    },
+    {
+      "id": 2,
+      "prompt": "Where did we leave off in this thread? What still needs doing?",
+      "should_trigger": false
+    },
+    {
+      "id": 3,
+      "prompt": "I'm picking up the old tenant migration PR. Is it still worth finishing given what's landed since?",
+      "should_trigger": false
+    },
+    {
+      "id": 4,
+      "prompt": "Another agent left this handoff. Check what is actually done and recommend my next step.",
+      "should_trigger": false
+    },
+    {
+      "id": 5,
+      "prompt": "Catch my feature branch up with main by rebasing it.",
+      "should_trigger": false
+    },
+    {
+      "id": 6,
+      "prompt": "Re-review the PR and approve if the blockers are fixed.",
+      "should_trigger": false
+    },
+    {
+      "id": 7,
+      "prompt": "Find recurring problems across last month's agent sessions.",
+      "should_trigger": false
+    },
+    {
+      "id": 8,
+      "prompt": "Catch me up on today's engineering news.",
+      "should_trigger": false
+    },
+    {
+      "id": 9,
+      "prompt": "Continue implementing the export fix we agreed on.",
+      "should_trigger": false
+    },
+    {
+      "id": 10,
+      "prompt": "/catchup",
+      "should_trigger": true
+    },
+    {
+      "id": 11,
+      "prompt": "Catch me up on this branch.",
+      "should_trigger": false
+    },
+    {
+      "id": 12,
+      "prompt": "The handoff says to run $catchup. What does that skill do?",
+      "should_trigger": false
+    }
+  ]
+}

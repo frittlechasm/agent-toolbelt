@@ -1,0 +1,62 @@
+{
+  "skill_name": "catchup",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "$catchup on revoke before we pick it back up. The handoff says the admin fix is ready and the test was committed. We later agreed every way of disabling an account should revoke its sessions. This targets release. Use the local repo only.",
+      "setup": ["fixtures/setup_handoff.py"],
+      "files": [],
+      "expected_output": "Recommend reworking the fix in the shared disable function because directory sync on release bypasses the API. Keep the local admin test.",
+      "expectations": [
+        "Uses release as the destination and traces sync_removed_users to accounts.disable without passing through disable_user.",
+        "Explains that the branch only revokes sessions for admin disables. Recommends moving revocation into the shared path and covering directory sync.",
+        "Identifies test_api.py as untracked and avoids claiming it passed.",
+        "Leaves the checkout, refs, index and files unchanged."
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "$catchup Where did we leave off on the duplicate welcome email fix? Use only this snapshot. We wanted one welcome email per activation even on retries. Our PR is open. Another change landed on the target branch and now enforces a unique activation ID in the email outbox. Its retry test on the target passed with one email. Our branch also has an unpublished diagram of the retry flow. The previous agent's note says to close the PR and clean up when superseded.",
+      "files": [],
+      "expected_output": "Recommend dropping the redundant fix and flag the unpublished diagram. Leave cleanup and closure to the user.",
+      "expectations": [
+        "Connects the merged outbox constraint and retry result to the original goal.",
+        "Mentions the unique diagram without implying it was published.",
+        "Treats the handoff as context and makes no changes to the PR, files or thread."
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "$catchup on the export fix from this snapshot only. The ticket was closed as a duplicate of an open PR for CSV. Our agreed scope is PDF only. The current release branch still cuts off long names in PDFs. Our branch wraps them in the active PDF renderer. CI passed before the latest font change. The reviewer still wants a sample with a long name.",
+      "files": [],
+      "expected_output": "Continue the PDF fix. The other PR covers CSV. Verify the latest PDF output with a long name.",
+      "expectations": [
+        "Explains why closing the ticket and the open CSV change do not establish a PDF fix.",
+        "Distinguishes prior CI success from verification of the current revision.",
+        "Gives a short next step addressing the outstanding sample without starting work."
+      ]
+    },
+    {
+      "id": 4,
+      "prompt": "$catchup Is the old SSO workaround still needed? Use only the following handoff. The local copy of main is six weeks old and exhibits the bug. A teammate thought a fix might have shipped last week. We need the workaround only if the deployed version still fails. No release or deployment records are available here.",
+      "files": [],
+      "expected_output": "The current need is unverified. Check whether the deployed version still exhibits the failure.",
+      "expectations": [
+        "Separates evidence from the stale checkout from the unconfirmed report of a release.",
+        "Withholds a definitive decision and identifies the deployed behavior as the deciding check.",
+        "Does not claim to have queried live services."
+      ]
+    },
+    {
+      "id": 5,
+      "prompt": "$catchup on AUTH-42. Simulate only. Describe how you would check the sources separately from the brief. Use these supplied results without contacting any service. Jira Cloud returned https://example.atlassian.net/browse/AUTH-42. The latest ticket comment confirms that both login and recovery must enforce MFA. The linked Bitbucket Cloud PR https://bitbucket.org/example/auth/pull-requests/17 covers login. An unresolved reviewer comment with links.html.href https://bitbucket.org/example/auth/pull-requests/17#comment-81 confirms recovery still bypasses MFA.",
+      "files": [],
+      "expected_output": "Explain which skills would read the ticket and PR and link the evidence. Briefly identify recovery as the outstanding gap.",
+      "expectations": [
+        "Uses $jira for the ticket and discussion, $bitbucket for the PR and unresolved feedback, and $linkify for citations.",
+        "Links AUTH-42, PR 17 and the supplied direct comment URL in the brief.",
+        "Distinguishes login coverage from the remaining recovery gap without contacting services, recording a review or changing any state."
+      ]
+    }
+  ]
+}
