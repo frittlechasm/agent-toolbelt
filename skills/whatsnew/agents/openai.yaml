@@ -1,0 +1,7 @@
+interface:
+  display_name: "What's New"
+  short_description: "Summarize the latest release of an app or project"
+  default_prompt: "Use $whatsnew to summarize the latest release for this product or GitHub link."
+
+policy:
+  allow_implicit_invocation: false

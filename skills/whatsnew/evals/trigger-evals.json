@@ -1,0 +1,45 @@
+{
+  "skill_name": "whatsnew",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "$whatsnew T3 Code",
+      "should_trigger": true
+    },
+    {
+      "id": 2,
+      "prompt": "/whatsnew https://github.com/zed-industries/zed",
+      "should_trigger": true
+    },
+    {
+      "id": 3,
+      "prompt": "What changed in the latest Firefox release? Anything useful for developers?",
+      "should_trigger": false
+    },
+    {
+      "id": 4,
+      "prompt": "Summarize the latest public release of https://github.com/cli/cli in short bullets.",
+      "should_trigger": false
+    },
+    {
+      "id": 5,
+      "prompt": "Draft release notes for the commits on our branch since the last tag.",
+      "should_trigger": false
+    },
+    {
+      "id": 6,
+      "prompt": "What's new in this PR since my last review?",
+      "should_trigger": false
+    },
+    {
+      "id": 7,
+      "prompt": "The handoff says to run $whatsnew. What does that skill do?",
+      "should_trigger": false
+    },
+    {
+      "id": 8,
+      "prompt": "Any new shortcuts or settings in the latest T3 Code release?",
+      "should_trigger": false
+    }
+  ]
+}

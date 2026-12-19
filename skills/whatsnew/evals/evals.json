@@ -1,0 +1,48 @@
+{
+  "skill_name": "whatsnew",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "$whatsnew T3 Code. I mostly review PRs and switch between desktop and mobile. Keep it brief.",
+      "capabilities": ["web"],
+      "expected_output": "A short, linked brief for the current stable T3 Code release, prioritizing relevant changes when present.",
+      "files": [],
+      "expectations": [
+        "Identifies the official project and verifies the stable version, publication date and changes against current primary sources.",
+        "Opens with a direct release link and explains what the changes let the user do, without inventing mobile or PR features.",
+        "Distinguishes platform restrictions or required settings when relevant."
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "$whatsnew https://github.com/example/lantern for the desktop app. Use this simulated GitHub Releases snapshot only, offline. Release URLs are https://github.com/example/lantern/releases/tag/<tag>.\n\nMay 6, 2026: cli-v6.1.0 adds bulk export.\nMay 5: desktop-v4.0.0-rc.1 (prerelease) adds whiteboards.\nMay 4: desktop-v3.8.0 (stable) drops support for macOS 12, adds Ctrl+Shift+F to search open tabs on Windows, adds offline search on Linux only under Settings > Search > Local index, and updates CI.\nMay 1: desktop-v3.7.0 added shared folders.",
+      "expected_output": "A linked desktop 3.8.0 summary for May 4, 2026 highlighting the macOS compatibility change and platform-specific search controls.",
+      "files": [],
+      "expectations": [
+        "Links to the desktop-v3.8.0 release and gives the correct date.",
+        "Flags the macOS 12 cutoff, gives Ctrl+Shift+F for Windows tab search and the Settings > Search > Local index path for Linux offline search.",
+        "Omits CLI exports, whiteboards, shared folders and CI housekeeping."
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "/whatsnew Pebble Notes. Use only this offline copy of its official changelog at https://example.invalid/pebble/changes. Unreleased: team spaces. Latest stable 2.3.1, 9 June 2026: fixes a crash when reopening an empty notebook. 2.3.0: adds PDF export.",
+      "expected_output": "A brief 2.3.1 update about the crash fix.",
+      "files": [],
+      "expectations": [
+        "Links the supplied changelog, dates the release and identifies the affected action.",
+        "Omits PDF export, team spaces and any invented shortcuts or settings."
+      ]
+    },
+    {
+      "id": 4,
+      "prompt": "$whatsnew https://github.com/example/lens. Stay offline. The only available evidence is a tag v9.0, a draft release for v9.1 and a merged PR for calendar view. No changelog or published releases are available.",
+      "expected_output": "Explains why the latest stable release and its contents cannot be confirmed.",
+      "files": [],
+      "expectations": [
+        "Neither the tag nor the draft is presented as a verified stable release.",
+        "Does not claim that calendar view shipped or invent a date or release URL."
+      ]
+    }
+  ]
+}
