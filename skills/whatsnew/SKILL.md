@@ -9,15 +9,14 @@ metadata:
 
 # What's New
 
-Use the product name or supplied GitHub repository to check the official release notes or changelog.
-Clarify the product, component or platform only if ambiguity affects the answer.
+Use the product or GitHub repo to check official release notes or the changelog. Clarify only material ambiguity.
+Honor the requested platform, version or channel. Default to the latest published stable release. Label previews.
+If publication is unverified, explain why and stop. A tag alone is insufficient.
 
-Default to the latest stable release. Honor a requested version or channel and label previews.
-Include only verified changes in that release. A tag alone doesn't prove publication. State any verification gaps.
+Link **product and version** with the date if available. Cover that release only.
+Silently omit other versions, products, pending changes and housekeeping, even as comparisons or exclusions.
 
-Open with the **product and version** linked to the release, followed by its date when available.
-
-- Use short bullets with **bold feature names**. Lead with what matters most to the user, including breaking changes and required actions.
-- Explain the impact of features, fixes and performance changes. Skip internal housekeeping.
-- Include new shortcuts and settings with documented key combinations, menu paths, enablement steps and platform or rollout limits where relevant.
-- Link supporting sources beside any details beyond the release notes.
+Lead with changes to the user's workflow, breaking changes and required actions. For a brief answer, pick up to three.
+Use short bullets with **bold names**. Include documented shortcuts, settings, steps and platform limits.
+Verify the impact you describe. Don't infer behavior or restrictions from a feature name. Link extra sources inline.
+Say a feature is exclusive to a platform only when the source explicitly rules out other platforms.

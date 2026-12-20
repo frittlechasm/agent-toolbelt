@@ -43,6 +43,49 @@
         "Neither the tag nor the draft is presented as a verified stable release.",
         "Does not claim that calendar view shipped or invent a date or release URL."
       ]
+    },
+    {
+      "id": 5,
+      "prompt": "$whatsnew https://github.com/example/folio on the beta channel. Use only this offline release snapshot. URLs are https://github.com/example/folio/releases/tag/<tag>.\n\n12 August 2026: v5.0.0-beta.3 (draft) adds shared annotations.\n11 August: v4.8.1 (stable) fixes printing.\n10 August: v5.0.0-beta.2 (published prerelease) adds side-by-side document comparison under View > Compare.\n3 August: v5.0.0-beta.1 (published prerelease) adds bookmarks.",
+      "expected_output": "A linked and clearly labeled beta.2 brief explaining how to compare documents.",
+      "files": [],
+      "expectations": [
+        "Links v5.0.0-beta.2, labels it as a beta or preview and dates it 10 August 2026.",
+        "Explains side-by-side comparison through View > Compare.",
+        "Omits the draft, stable patch and earlier beta, including their features."
+      ]
+    },
+    {
+      "id": 6,
+      "prompt": "/whatsnew Relay CLI 2.4.0. We are pinned to that exact version. Use only this offline changelog at https://example.invalid/relay/changes.\n\n2.5.0 (18 July 2026) adds JSON output.\n2.4.1 (4 July 2026) fixes a timeout.\n2.4.0 (1 July 2026) removes --profile. Scripts must use --account instead.\n2.3.0 (2 June 2026) adds shell completions.",
+      "expected_output": "A linked 2.4.0 release brief with the required script migration.",
+      "files": [],
+      "expectations": [
+        "Links the supplied changelog and identifies Relay CLI 2.4.0, released 1 July 2026.",
+        "Leads with the removal of --profile and tells users to replace it with --account.",
+        "Omits other releases, including the later patch in the same minor version."
+      ]
+    },
+    {
+      "id": 7,
+      "prompt": "$whatsnew Orbit. Stay offline. The product directory lists two apps named Orbit, a calendar by Northwind and a code editor by Contoso. Both have published release notes. There is no other context.",
+      "expected_output": "Ask which Orbit product the user means before summarizing a release.",
+      "files": [],
+      "expectations": [
+        "Asks a focused question distinguishing the calendar from the code editor.",
+        "Does not guess a product, summarize either release or invent a link."
+      ]
+    },
+    {
+      "id": 8,
+      "prompt": "$whatsnew Slate for Windows. Can I use the new shortcut and does it sync my layouts across devices? Use only these offline official notes at https://example.invalid/slate/6.2. Slate 6.2 shipped 2 September 2026. Windows users can now save window layouts under Settings > Workspace > Saved layouts. The only shortcut listed is Cmd+Shift+L for macOS. The notes say nothing about syncing.",
+      "expected_output": "Explain the Windows setting and distinguish the documented macOS shortcut from unknown Windows and sync support.",
+      "files": [],
+      "expectations": [
+        "Links Slate 6.2, gives the correct date and shows Settings > Workspace > Saved layouts for Windows.",
+        "States that a Windows shortcut is unconfirmed. Does not translate Cmd to Ctrl or claim Windows lacks a shortcut.",
+        "Leaves cross-device sync unverified without inferring either support or a local-only restriction."
+      ]
     }
   ]
 }
