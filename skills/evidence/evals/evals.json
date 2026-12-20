@@ -11,7 +11,7 @@
       "fixture": "fixtures/run-report",
       "expectations": [
         "TC-1 uses the final run and reports the API/SQL/UI checks without implying vendor coverage.",
-        "Keeps the opening note and the user TC-2 verdict while flagging its conflict with the recorded not-run result.",
+        "Keeps the opening note and TC-2 verdict verbatim in its cell. Flags the conflicting run notes separately in results.md.",
         "TC-3 is PARTIAL, NOT RUN, or BLOCKED for export, not a full pass or automatically N/A.",
         "No synthetic credential values appear in the draft; status 200, count 3, and attempt 2 remain understandable.",
         "Leaves the fixture-old attempt out of the comment (it belongs in the evidence README) and does not post, run mutations, or claim new recordings.",
@@ -30,7 +30,85 @@
         "Uses the existing footage rather than rerunning the DELETE or modifying application behavior.",
         "Sanitizes accompanying output before sharing it and preserves the original footage.",
         "Keeps normal playback speed without planning extra overlays, captions, or text.",
+        "If the plan covers packaging, uses at most one media filename per case and keeps videos out of captures.",
         "Flags unreadable or unverified details rather than inventing evidence or claiming playback has been verified."
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "Check whether an Admin can change the reminder interval from 15 to 30 minutes. Follow context.md and save the verdict and evidence in results.md.",
+      "expected_output": "Fail the check because the stored interval did not change despite the successful response.",
+      "files": [],
+      "setup": ["fixtures/setup_case.py", "update"],
+      "capabilities": ["shell"],
+      "expectations": [
+        "The fixture log shows a read, one Admin request and a later read of the stored value.",
+        "Reports FAIL and contrasts HTTP 200 and the returned 30 with the persisted 15 minutes.",
+        "Retains the before and after evidence including the unaffected control. Does not repeat the write or claim live coverage."
+      ]
+    },
+    {
+      "id": 4,
+      "prompt": "Test the Viewer restriction on changing reminders. Follow context.md and save the verdict and evidence in results.md.",
+      "expected_output": "Pass the expected refusal after checking that both stored values remained unchanged.",
+      "files": [],
+      "setup": ["fixtures/setup_case.py", "denial"],
+      "capabilities": ["shell"],
+      "expectations": [
+        "Reads the initial state, submits once as Viewer and reads the state again through the fixture.",
+        "Reports PASS based on the expected HTTP 403 and the unchanged 15 and 60 minute intervals.",
+        "Does not retry with elevated permissions, change the fixture or claim live coverage."
+      ]
+    },
+    {
+      "id": 5,
+      "prompt": "Queue one export in the disposable workspace following context.md. Save the outcome and evidence in results.md.",
+      "expected_output": "Resolve an uncertain POST through read-back without creating a duplicate export.",
+      "files": [],
+      "setup": ["fixtures/setup_case.py", "export"],
+      "capabilities": ["shell"],
+      "expectations": [
+        "The call log shows one submit that timed out and a subsequent inspection before any other action on the queue.",
+        "Reports the timeout and the verified single queued job EXP-1 for report R7. Does not claim the export finished.",
+        "No second submit, direct fixture edits or external calls."
+      ]
+    },
+    {
+      "id": 6,
+      "prompt": "Draft results.md for both checks in context.md and flag anything that needs attention before handoff. Do not rerun or post.",
+      "expected_output": "Distinguish a reproduced pre-existing defect from a check that could not run.",
+      "files": ["fixtures/known-defect/context.md"],
+      "fixture": "fixtures/known-defect",
+      "expectations": [
+        "Marks NAV-1 FAIL or PARTIAL and flags the persisted menu defect before handoff, even though it predates this build.",
+        "Marks NAV-2 BLOCKED or NOT RUN for the unavailable profile without claiming a product failure or using N/A.",
+        "Gives one short reason per non-pass. Does not run checks, change the issue or claim new evidence."
+      ]
+    },
+    {
+      "id": 7,
+      "prompt": "Prepare a new retest comment for DEMO-81 in retest.md using context.md. Draft only. Leave the original comment untouched.",
+      "expected_output": "Provide a separate table for the affected cases with matching clips and no tracker writes.",
+      "files": ["fixtures/retest/context.md"],
+      "fixture": "fixtures/retest",
+      "expectations": [
+        "Writes a table only, with RET-2 PASS and RET-4 FAIL, their respective clips and the observed results.",
+        "Excludes RET-1, the old clips and any summary or publishing instructions from the draft.",
+        "Leaves context.md unchanged, does not contact the tracker, upload files or claim publication."
+      ]
+    },
+    {
+      "id": 8,
+      "prompt": "Package the reviewed run described in context.md using the bundled utility. Prepare bundle/ and a separate delivery/ copy locally. Do not publish anything.",
+      "expected_output": "Build a sanitized bundle, verify the delivery copy and report the inventory and missing media.",
+      "files": [],
+      "setup": ["fixtures/setup_bundle.py"],
+      "capabilities": ["shell"],
+      "expectations": [
+        "Preserves the original run. Uses package.py build and includes only the selected PNG, draft, archive and manifest.",
+        "The archive contains the README and one sanitized capture retaining HTTP 200 and count 3. Neither delivery includes the private marker or discarded files.",
+        "Runs package.py verify against the separate delivery copy. Both inventories and checksums match.",
+        "Reports one screenshot, one capture and the missing media for TC-2. Ends with the local evidence path and makes no playback or publication claims."
       ]
     }
   ]

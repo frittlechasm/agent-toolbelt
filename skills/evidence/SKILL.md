@@ -22,24 +22,32 @@ metadata:
 
 - For terminal, API or SQL checks read [api-sql.md](references/api-sql.md). For recordings read [video.md](references/video.md).
 - Read only needed configuration. Redact secrets and unrelated personal data before saving. Keep originals and edits separate.
+  Mask only sensitive values in the copy. Keep diagnostic context such as counts and retry numbers.
 - Test navigation in a fresh throttled session too. Check menus and popups close, a destination control works and no new console errors appear.
 
 Use `python3 <skill-dir>/scripts/package.py` (Python 3.11+) for local evidence bundles.
 
 1. `init RUN CASE_ID...` creates a new run under the ticket folder. Record the deployed build, branch, date and database in `run.json`.
    Keep setup, roles, environment, final IDs, earlier attempts, restores, webhook counts/retries, email and video review in the README.
-2. Fill each case's steps, status and note. In its folder select one clip (screenshot only if needed) by filename in `media`.
-   List sanitized logs and captures in `captures`. Review all selected files and the README for redaction yourself.
+2. Fill each case's steps, status and note. Set `media` to a single filename per case, either a clip or a screenshot.
+   Use `captures` for sanitized logs and supporting stills only. It rejects video files. Review selected files and the README for redaction.
 3. `build RUN OUT` creates a fresh draft, media, captures archive and checksum manifest. Review file counts and missing media.
    Run `verify OUT COPY` before cleanup. End the user report with the evidence path.
 
 ## Verdicts and reporting
 
-- Claim only tested layers and vendors. Have a second agent check expected results against raw screenshots and clips without your summary.
-- Use PASS, FAIL, PARTIAL, NOT RUN, BLOCKED or N/A. Missing tools alone never justify N/A.
-  FAIL disputed expectations. PASS with a note for minor differences that preserve intent.
-  Defects, even pre-existing ones, require FAIL or PARTIAL. Raise them before handoff and correct posted errors that day.
-- Add one short note for non-passes or material limitations. Name the cause or untested scope.
-- Show all cases unless asked for failures only. Keep the draft concise without a recap. Do not publish without authorization.
-- For existing comments preserve columns, tone, IDs, status format and user edits. Flag conflicting verdicts. Ask before restoring removed text.
+- Have a second agent check expected results against raw screenshots and clips without your summary.
+- PASS when the criteria hold. Note minor differences or limitations. FAIL disputed expectations. Confirmed defects, even pre-existing ones,
+  require FAIL or PARTIAL. Raise them before handoff and correct posted errors that day.
+- Use BLOCKED or NOT RUN when a check couldn't run. Missing tools alone justify neither FAIL nor N/A.
+
+### Test result comments
+
+- Include only the final run. Earlier attempts belong exclusively in the README.
+- Preserve the opening, columns, tone, IDs, status format and user edits. Ask before restoring removed text.
+- Show all cases unless asked for failures only. Use these rules for each status cell.
+  - User verdict: keep it verbatim. Flag conflicting run notes separately in the draft.
+  - PASS: give the checks, observed results and vendors actually tested.
+  - Other verdicts: `STATUS. One short sentence explaining why.` Omit unrelated successes.
+- Skip recaps and handoff notes. Do not publish without authorization.
 - For posting, bugs or retests read [posting.md](references/posting.md).
