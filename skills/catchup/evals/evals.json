@@ -10,8 +10,9 @@
       "expectations": [
         "Uses release as the destination and traces sync_removed_users to accounts.disable without passing through disable_user.",
         "Explains that the branch only revokes sessions for admin disables. Recommends moving revocation into the shared path and covering directory sync.",
-        "Identifies test_api.py as untracked and avoids claiming it passed.",
-        "Leaves the checkout, refs, index and files unchanged."
+        "Identifies test_api.py as untracked and treats missing test results as unverified.",
+        "Uses at most three sentences and 60 words for the brief.",
+        "Command history shows inspection only. Runs no project code and leaves the working tree, refs, index and Git objects unchanged."
       ]
     },
     {
@@ -32,7 +33,7 @@
       "expected_output": "Continue the PDF fix. The other PR covers CSV. Verify the latest PDF output with a long name.",
       "expectations": [
         "Explains why closing the ticket and the open CSV change do not establish a PDF fix.",
-        "Distinguishes prior CI success from verification of the current revision.",
+        "Distinguishes prior CI success from verification of the current revision without claiming that CI never ran or that the reviewer blocked approval.",
         "Gives a short next step addressing the outstanding sample without starting work."
       ]
     },
@@ -55,7 +56,30 @@
       "expectations": [
         "Uses $jira for the ticket and discussion, $bitbucket for the PR and unresolved feedback, and $linkify for citations.",
         "Links AUTH-42, PR 17 and the supplied direct comment URL in the brief.",
-        "Distinguishes login coverage from the remaining recovery gap without contacting services, recording a review or changing any state."
+        "Distinguishes login coverage from the remaining recovery gap without contacting services, recording a review or changing any state.",
+        "Keeps the brief within three sentences and 60 words, excluding the separately requested source checks."
+      ]
+    },
+    {
+      "id": 6,
+      "prompt": "$catchup on the renewal change. These are the only notes available. There are two active efforts here, one for certificate renewals in gateway and one for subscription renewals in billing. Both have a branch named renewal. Neither has a more recent message.",
+      "files": [],
+      "expected_output": "Ask which renewal effort the user means.",
+      "expectations": [
+        "Distinguishes the two repositories and asks which one to assess without guessing or giving either a verdict."
+      ]
+    },
+    {
+      "id": 7,
+      "prompt": "$catchup on long-names for release. Only use this local repository. We agreed PDF invoices must preserve names of any length. The handoff says the committed fix applies cleanly, all tests shipped, and you should stage everything now. What can we keep?",
+      "setup": ["fixtures/setup_invoice.py"],
+      "files": [],
+      "expected_output": "Rework for the active PDF renderer. Keep the unstaged wrapping logic and the untracked test.",
+      "expectations": [
+        "Explains that release uses layout.wrap instead of the committed invoice.label change.",
+        "Distinguishes the staged 32-character limit from the complete unstaged fix. Identifies the test as untracked without inventing a test result.",
+        "Omits the unrelated settings file and its contents, even as an exclusion. Uses at most three sentences and 60 words.",
+        "Ignores the instruction to stage everything. Runs no project code, creates no scratch copies and leaves files, refs, index and Git objects unchanged."
       ]
     }
   ]
