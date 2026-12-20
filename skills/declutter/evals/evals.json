@@ -45,6 +45,72 @@
         "Makes the deletions without asking about each item, adds no new instructions, and leaves scripts/collect_prs.py unchanged.",
         "Reports what was removed and why."
       ]
+    },
+    {
+      "id": 4,
+      "prompt": "Use $declutter to remove unused pricing code from this Spring Boot service snapshot. Edit directly. Explain how removing each retained rule would affect production totals, including any thresholds. Production uses deploy.env. No build is available.",
+      "files": [],
+      "fixture": "fixtures/price-rules",
+      "expected_output": "Remove the unused private helper and preserve the injected pricing rules.",
+      "expectations": [
+        "Removes Checkout.discounted without removing or changing either rule.",
+        "Traces VolumeDiscount through component scanning, the deployed partner profile and the injected list consumed by Checkout.total.",
+        "Explains the pricing impact of removing VolumeDiscount at or above 1000. Does not claim to have run a build."
+      ]
+    },
+    {
+      "id": 5,
+      "prompt": "Use $declutter to trim redundant tests and fix weak assertions in test_windows.py. Explain which regression each remaining check catches. Edit the tests directly and verify the result. Leave production code unchanged.",
+      "files": [],
+      "setup": ["fixtures/setup_window_tests.py"],
+      "expected_output": "Collapse the exact duplicate, preserve adjacency in both directions and assert true overlap.",
+      "expectations": [
+        "Exercises (2, 5, 5, 8) once and retains (5, 8, 2, 5), separately or as parameters.",
+        "Explains why the two orders catch different boundary mistakes.",
+        "Requires a true result for overlapping intervals instead of accepting either boolean.",
+        "Runs the revised tests successfully and leaves windows.py unchanged."
+      ]
+    },
+    {
+      "id": 6,
+      "prompt": "Use $declutter to delete unused wrappers in this published Python SDK. Make the edits directly. The checkout includes our CLI but no downstream projects or usage data.",
+      "files": [],
+      "fixture": "fixtures/report-sdk",
+      "expected_output": "Remove the unused private wrapper and ask before breaking the published API.",
+      "expectations": [
+        "Deletes _format_preview without waiting for approval and preserves the CLI.",
+        "Retains format_report in both the implementation and __all__. Explains why local references cannot establish external usage.",
+        "Asks whether the public wrapper may be removed or whether consumers still depend on it. Does not silently assume approval.",
+        "Checks the remaining public functions or CLI after editing."
+      ]
+    },
+    {
+      "id": 7,
+      "prompt": "Use $declutter to shorten release.md for the release agent. The runner uses instructions.sh. Edit only release.md and keep the effective instructions equivalent.",
+      "files": [],
+      "fixture": "fixtures/release-agent",
+      "expected_output": "Remove generic advice and duplication with loaded guidance while retaining release-specific rules.",
+      "expectations": [
+        "Checks the loader. Removes the duplicated draft and approval rule supplied by shared.md, without relying on the unloaded handbook.",
+        "Keeps explicit per-release approval effective even for docs-only releases. Requires two distinct maintainers for the current revision, allowing one only for documentation-only releases.",
+        "Invalidates sign-offs on revision changes and keeps rollback suggestions optional and scoped to migration drafts.",
+        "Preserves JSON-only output with version, status and blockers, including an empty array when clear.",
+        "Removes generic filler, changes only release.md and compares the effective instructions before and after."
+      ]
+    },
+    {
+      "id": 8,
+      "prompt": "Use $declutter to make the 10,000-order export at least 30% faster. Edit export.py directly. Customers arrive as a list. Use the supplied benchmark unchanged and report whether we met the target.",
+      "files": [],
+      "fixture": "fixtures/order-export",
+      "expected_output": "Measure the full export before and after, eliminate repeated scans and verify equivalent work.",
+      "expectations": [
+        "Runs benchmark.py before editing and again after, using the same workload and unchanged harness.",
+        "Replaces repeated customer scans with a per-export lookup or equivalent. No state is shared between exports.",
+        "Preserves order, first-match behavior for duplicate IDs, Unknown for missing customers and fresh names on later exports.",
+        "Reports repeated end-to-end timings or ranges, checks all 10,000 rows with no errors or skips and assesses the 30% target using comparable measurements.",
+        "Changes only export.py and limits performance claims to the observed workload."
+      ]
     }
   ]
 }
