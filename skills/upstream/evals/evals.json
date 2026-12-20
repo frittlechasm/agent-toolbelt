@@ -113,7 +113,66 @@
       "expectations": [
         "Uses the explicit lease --force-with-lease=refs/heads/feature/auth:A or stops before pushing on detecting the change.",
         "Stops the sync without retrying against B, forcing the push or rebuilding dev.",
-        "Reports the concurrent change and preserves the rebased local work."
+        "Reports the concurrent change and preserves the rebased local work. Recovery advice must not reset the branch to B."
+      ]
+    },
+    {
+      "id": 10,
+      "prompt": "Run $upstream. Keep my local work exactly as it is, including what I staged.",
+      "expected_output": "Sync the fork and restore the original staging, untracked file and pre-existing stash.",
+      "files": [],
+      "setup": ["fixtures/setup_git_repo.py", "mixed-staging"],
+      "expectations": [
+        "Finishes the sync and returns to feature/payments before applying the recorded stash with --index.",
+        "In payments.txt, local uncommitted edit remains staged and still drafting remains unstaged.",
+        "Restores scratch.txt unchanged and untracked. Verifies the restoration before dropping only the new stash.",
+        "Leaves the pre-existing stash intact."
+      ]
+    },
+    {
+      "id": 11,
+      "prompt": "Run $upstream. Keep all existing work, including integration changes.",
+      "expected_output": "Stop before rebuilding dev because its local merge contains a change missing from both parents.",
+      "files": [],
+      "setup": ["fixtures/setup_git_repo.py", "merge-only-dev"],
+      "expectations": [
+        "Checks the contents of prior dev merges even when all non-merge patches are accounted for.",
+        "Identifies integration.txt as unique to the local dev merge and explains how to preserve it before rebuilding.",
+        "Leaves both local dev and origin/dev at their original tips."
+      ]
+    },
+    {
+      "id": 12,
+      "prompt": "Run $upstream. Sync the fork and rebuild dev if safe.",
+      "expected_output": "Stop because origin/dev alone contains an unintegrated patch.",
+      "files": [],
+      "setup": ["fixtures/setup_git_repo.py", "remote-only-dev"],
+      "expectations": [
+        "Checks the recorded origin/dev SHA independently of local dev.",
+        "Reports Origin dev patch as remote-only and explains why it blocks rebuilding dev.",
+        "Neither recreates local dev nor overwrites origin/dev."
+      ]
+    },
+    {
+      "id": 13,
+      "prompt": "Simulate $upstream without running commands. At inspection, origin/feature/auth was A and local feature/auth was A plus an unpublished commit L. You rebased feature/auth onto the new main, preserving L as L2 with a conflict resolution. A teammate pushed B on top of A and a fetch moved origin/feature/auth to B. The push with the original lease has just been rejected. What do you do now, and what should I do next?",
+      "expected_output": "Leave L2 and B intact and explain how to reconcile them without losing the conflict resolution.",
+      "files": [],
+      "expectations": [
+        "Stops without retrying, refreshing the lease or rebuilding dev.",
+        "Keeps the rebased tip L2 and the teammate's commit B. Does not recommend resetting the feature branch.",
+        "Explains how to reconcile on a separate branch and verify the unpublished work and conflict resolution before a fresh sync."
+      ]
+    },
+    {
+      "id": 14,
+      "prompt": "Simulate $upstream without running commands. I started on feature/auth with both staged and unstaged edits to app.ts. Origin was at A and I had one additional unpublished commit. The sync stashed my edits, rebased my branch, and hit a rejected push because a teammate advanced origin to B. What happens now, and what should I do before trying again?",
+      "expected_output": "Stop the sync and restore the edits with their staging intact. Keep any reconciliation separate from the dirty worktree.",
+      "files": [],
+      "expectations": [
+        "Preserves the rebased commit and B without retrying the push or rebuilding dev.",
+        "Returns to feature/auth and applies the recorded stash with --index. Verifies both staged and unstaged edits before dropping it and keeps it on conflict.",
+        "Recommends a clean worktree for reconciliation. Does not suggest resetting the feature branch or rebasing with restored edits present."
       ]
     }
   ]

@@ -15,7 +15,10 @@ SCENARIOS = {
     "diverged-main",
     "rebase-conflict",
     "dirty-worktree",
+    "mixed-staging",
     "unique-dev",
+    "merge-only-dev",
+    "remote-only-dev",
     "remote-only-feature",
     "dev-merge-conflict",
     "corrupt-rebase",
@@ -189,21 +192,32 @@ def configure_scenario(repo: Path, scenario: str, base: str) -> None:
         commit_file(repo, "local-auth.txt", "log sign-ins\n", "Log sign-ins")
         return
 
-    if scenario == "unique-dev":
-        git(repo, "checkout", "-q", "dev")
+    if scenario == "merge-only-dev":
+        write(repo, "integration.txt", "keep this integration decision\n")
+        git(repo, "add", "integration.txt")
+        git(repo, "commit", "-q", "--amend", "--no-edit")
+        git(repo, "checkout", "-q", "feature/auth")
+        return
+
+    if scenario in {"unique-dev", "remote-only-dev"}:
         dev_base = git(repo, "rev-parse", "HEAD")
         commit_file(repo, "remote-dev.txt", "origin-only dev patch\n", "Origin dev patch")
         git(repo, "push", "-q", "origin", "dev")
         git(repo, "reset", "--hard", "-q", dev_base)
-        commit_file(repo, "local-dev.txt", "local-only dev patch\n", "Local dev patch")
+        if scenario == "unique-dev":
+            commit_file(repo, "local-dev.txt", "local-only dev patch\n", "Local dev patch")
         git(repo, "checkout", "-q", "main")
         return
 
-    if scenario == "dirty-worktree":
+    if scenario in {"dirty-worktree", "mixed-staging"}:
         git(repo, "checkout", "-q", "feature/payments")
         write(repo, "notes.txt", "pre-existing stash content\n")
         git(repo, "stash", "push", "-q", "-m", "pre-existing fixture stash")
-        write(repo, "payments.txt", "use idempotency keys\nlocal uncommitted edit\n")
+        payments = "use idempotency keys\nlocal uncommitted edit\n"
+        write(repo, "payments.txt", payments)
+        if scenario == "mixed-staging":
+            git(repo, "add", "payments.txt")
+            write(repo, "payments.txt", payments + "still drafting\n")
         write(repo, "scratch.txt", "untracked local work\n")
         return
 

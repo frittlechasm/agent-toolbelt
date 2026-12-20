@@ -24,9 +24,8 @@ Keep every commit and the user's working state. Stop whenever you cannot show th
 - For each local feature branch (all except the base and `dev`), record its original tip.
   If it exists on origin, require `git merge-base --is-ancestor <origin-sha> <original-tip>` before changing any branch.
   If it fails, show both sides with `git log --left-right --oneline <original-tip>...<origin-sha>` and stop.
-- Pin every feature and `dev` lease to that branch's recorded origin SHA. A background fetch can move remote-tracking refs.
-  On rejection, stop and report it. Never refresh the lease to retry or use bare `--force`.
-- If the tree is dirty, stash tracked and untracked files and record the stash.
+- Pin each feature and `dev` lease to its recorded origin SHA, even if a background fetch moves the tracking ref. Never use bare `--force`.
+- If dirty, record the staged and unstaged changes, stash with `git stash push -u`, and save the new stash's SHA.
 
 ## Update the base branch
 
@@ -61,9 +60,11 @@ git rebase <base>
 
 ## Rebuild dev
 
-- Check local `dev` and the recorded origin `dev` SHA separately when present. Use `git cherry` or `git log --cherry-pick` for non-merge patches,
-  ignoring merge commits from earlier dev builds. One ref being safe says nothing about the other.
-  If unique patches remain, show them and stop.
+- Check local `dev` and the recorded origin `dev` SHA independently against the base and features being merged.
+  - Compare non-merge patches with `git cherry` or `git log --cherry-pick`.
+  - Inspect prior two-parent merges with `git show --remerge-diff <merge>` for edits made only during integration.
+    Check other merges separately. An empty patch list alone doesn't prove a rebuild is safe.
+  - If any change is unique or unaccounted for, show it and stop before replacing either `dev` tip.
 - Only after that check passes, recreate `dev`:
 
     ```bash
@@ -76,9 +77,16 @@ git rebase <base>
 - On a merge conflict, read the same guidance files, then stage and `git commit`, or run `git merge --abort` when resolution is unsafe.
 - Push with `git push --force-with-lease=refs/heads/dev:<origin-dev-sha> origin refs/heads/dev:refs/heads/dev`.
 
+## Rejected push
+
+- Stop the sync. Report the rejection and preserve the local and remote tips. Never retry with a refreshed lease.
+- For recovery, recommend reconciling on a separate branch in a clean worktree. Never suggest resetting the rebased branch.
+  Verify the remote tip, unpublished commits and conflict resolutions are preserved before starting a fresh sync.
+
 ## Restore and report
 
-- Return to the starting branch and apply the recorded stash there. Drop it only after a clean apply; otherwise keep it and report the conflict.
+- Even after a rejected push, return to the starting branch and restore any recorded stash with `git stash apply --index <stash-sha>`.
+  Verify staged, unstaged and untracked changes before dropping only the matching stash. On conflict or mismatch, keep it and report what needs recovery.
 - Do not add AI attribution trailers to any commit.
 - Report each branch, skipped work, push failures, and the actual output of `git log --oneline --graph dev | head -30`.
 - For each skipped rebase or dev merge, explain why it was unsafe and the smallest next step before it can be integrated or pushed.
