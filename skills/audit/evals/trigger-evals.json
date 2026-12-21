@@ -55,6 +55,16 @@
       "id": 11,
       "prompt": "Audit this diff for tenant isolation problems.",
       "should_trigger": false
+    },
+    {
+      "id": 12,
+      "prompt": "Use /audit to check whether the new import matches the save path.",
+      "should_trigger": true
+    },
+    {
+      "id": 13,
+      "prompt": "Summarize our audit log retention policy.",
+      "should_trigger": false
     }
   ]
 }

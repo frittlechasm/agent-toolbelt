@@ -16,7 +16,7 @@ Review the requested code, diff, or PR, including affected code outside the diff
 - Blast radius: callers, contracts, schemas and migrations, config, other tenants, duplicate copies of the pattern, compatibility, rollback.
 - New members: find every list, group, filter, and switch; compare sibling validations and guards.
 - Migrations: compare database copies with each other and the newest similar migration.
-- Comments and docs: check facts (lifetime, order, "always") against related code and the full change set, including later commits.
+- Comments and docs: flag claims about lifetime, order or frequency that the code contradicts. Check later commits for corrections.
 - Trace implicit invariants back to enforcement. Look for a reachable violation across entry points, edge cases, errors, retries, or concurrent calls.
 - Retries and scheduled work: what happens if an item never succeeds, and can it block the batch?
 - Background work: check per-run assumptions with all deployed instances running together; compare sibling locks. Normal deployment is not a rare race.
@@ -48,5 +48,5 @@ Use the current OWASP Top 10. Check at least:
 ## Report
 
 - Rank confirmed findings by severity with file references, impact, and the smallest effective fix.
-- Verify reachability and existing controls; separate confirmed defects, validation blockers, and hardening advice.
-- State what you did not inspect and give a verdict.
+- Verify reachability and existing controls. Separate test gaps, unresolved policy questions and hardening advice from confirmed defects.
+- State material gaps and give a scoped verdict. If no defect is confirmed, say so. For findings-only requests, skip the verdict.

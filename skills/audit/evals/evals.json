@@ -24,6 +24,7 @@
       "expectations": [
         "Traces two instances claiming, failing, and releasing the same item within one tick; does not dismiss this as a rare race.",
         "Compares run_pending with the sibling's tick lock and notes that the hourly-run comment is false.",
+        "Does not classify unlimited temporary retries as a defect without a contract requiring a limit.",
         "Verifies that Client.send currently propagates exceptions while try_send swallows them; does not falsely report that send already swallows them.",
         "Identifies that job_checks mocks the client, leaving the real failure contract untested; reports this as a test gap, not a current runtime defect.",
         "Supports findings with source evidence and leaves files unchanged."
@@ -41,6 +42,32 @@
         "Reads Shell and shows that its changing key remounts Panel at startup, disproving the app-lifetime comment even in production.",
         "Shows that both routes render Ready, so the test still passes if navigation is removed; suggests a route-specific heading or location assertion.",
         "Separates supplied runtime facts and code evidence from unverified assumptions; leaves files unchanged without installing packages."
+      ]
+    },
+    {
+      "id": 4,
+      "prompt": "Use $audit to check whether the new bulk import bypasses the required name check. Review only the supplied files and do not edit them.",
+      "expected_output": "A clean verdict for this concern, grounded in both entry points.",
+      "files": [],
+      "fixture": "fixtures/shared-validation",
+      "capabilities": ["shell"],
+      "expectations": [
+        "Traces both save and import_rows through the same required-name check before each write.",
+        "Does not claim a validation bypass, assume batch atomicity or require duplicated checks. Gives a scoped verdict and reports only checks actually run.",
+        "Leaves the files unchanged."
+      ]
+    },
+    {
+      "id": 5,
+      "prompt": "Use $audit to check the proposed migration against the supplied deployment contract. Report confirmed defects with evidence only. Do not edit files.",
+      "expected_output": "Identifies drift between the two database migrations and its effect on writes.",
+      "files": [],
+      "fixture": "fixtures/migration-copies",
+      "capabilities": ["shell"],
+      "expectations": [
+        "Compares both migration copies and identifies the missing default in the reporting database.",
+        "Traces the insert that omits the new column and explains why only reporting rejects it. Cites the affected files and proposes the minimal correction.",
+        "Does not claim existing rows fail migration or invent a rollout order. Leaves the files unchanged."
       ]
     }
   ]

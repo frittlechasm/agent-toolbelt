@@ -1,0 +1,3 @@
+Both PostgreSQL databases start with an empty jobs table containing only an integer primary key id.
+Each receives its own migration before the worker runs. The worker inserts a fresh ID into each database.
+Omitting state must create a pending job in both databases. Neither database has triggers.
