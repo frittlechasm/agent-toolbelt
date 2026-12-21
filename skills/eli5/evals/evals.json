@@ -51,6 +51,18 @@
         "Keeps illustration elements proportional and prevents overlaps between text and other visual elements.",
         "If connectors, connector labels, or arrowheads are used, they remain visually secondary, proportionate, and clear of labels and nodes; their absence is not a failure."
       ]
+    },
+    {
+      "id": 4,
+      "prompt": "Make a visual HTML explanation for a beginner of how a queue handles a burst. Show three jobs arriving together and one worker handling one job at a time in arrival order. This goes in a static handbook. No JavaScript or controls.",
+      "capabilities": ["browser"],
+      "expected_output": "One static, illustrated sequence showing the queue draining in order.",
+      "files": [],
+      "expectations": [
+        "Shows all three jobs arriving, waiting and being processed in order by one worker. Never shows two jobs running at once.",
+        "All stages are readable without interaction. No scripts, controls or animation are required or added.",
+        "Uses short captions and readable illustrations at desktop and 320px without clipped content or page overflow."
+      ]
     }
   ]
 }

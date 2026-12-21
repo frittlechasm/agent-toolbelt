@@ -45,6 +45,21 @@
       "id": 9,
       "prompt": "Explain public-key encryption like I'm five.",
       "should_trigger": false
+    },
+    {
+      "id": 10,
+      "prompt": "Show a new support rep a picture of what this ticket promises versus what the linked PR delivers for customers.",
+      "should_trigger": false
+    },
+    {
+      "id": 11,
+      "prompt": "Teach a beginner how this PR works with an HTML walkthrough of the changed lines and their syntax.",
+      "should_trigger": false
+    },
+    {
+      "id": 12,
+      "prompt": "I am new to programming. Use pictures to teach me why retries can produce duplicate emails.",
+      "should_trigger": true
     }
   ]
 }
