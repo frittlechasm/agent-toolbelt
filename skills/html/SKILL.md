@@ -18,8 +18,9 @@ Follow any supplied template, brand, or design system; otherwise use the default
 - Use the smallest semantic structure that works. Keep short alternatives and comparisons visible; do not hide content or add controls for looks.
 - Embed diagrams from the matching skill: `flowchart` for process flows, `topology` for system architecture
   (never a generic process flow in its place), and `erd` for database relationships.
-- Add JavaScript only for requested behavior. Read `references/interactions.md` for requested tabs, copy controls, or other interaction,
-  and `references/tables.md` only for data tables or spreadsheet transfer, not for prose comparisons or layout grids.
+- Add copy controls only for an explicit copy or spreadsheet transfer request. Reusable commands and prompts alone stay plain code.
+- Read `references/interactions.md` for requested interactions. Add only the JavaScript they need.
+- Read `references/tables.md` for data tables or spreadsheet transfer. Skip it for prose comparisons or layout grids.
 
 ## Layout
 
