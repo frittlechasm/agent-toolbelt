@@ -14,7 +14,7 @@ Create a standalone `.html` document, built with the `html` skill, that teaches 
 ## Gather the change
 
 - Read the real before and after from `git diff`, `git diff --staged`, the requested commit, or the supplied source.
-  Use the session's prompts and decisions for motivation when available.
+  Use session prompts and decisions for motivation. If you cannot identify the change, ask for the missing source before creating HTML.
 - Use domain terms from `CONTEXT.md` when present, unless the source contradicts them.
 - Separate observed behavior, stated intent, and inferred rationale. Claim only what the evidence supports; do not invent bugs, causes, or consequences.
 - Use examples from the change. Label reconstructed surrounding code as illustrative, and do not let it imply unsupported behavior.
@@ -38,11 +38,10 @@ Create a standalone `.html` document, built with the `html` skill, that teaches 
 
 - Copy source code exactly, including snippets from the prompt: punctuation, spacing, line breaks, and context. Secret redaction is the only exception.
 - Put simplifications and explanations in prose, never inside quoted code.
-- Before finishing, compare every code block with its source.
+- Escape code as HTML text. Compare each rendered block's `textContent` with the redacted source, including literal tags and whitespace.
 
 ## Redact secrets
 
-- Redact passwords, tokens, API keys, private keys, JWTs, auth values, URL credentials, and anything secret-like.
-  Do it in both Before and After, even when removing the secret is the change.
-- Use distinct labeled placeholders such as `[REDACTED:API_TOKEN]`, and redact only the credential part, keeping the surrounding syntax.
+- Redact passwords, tokens, API keys, private keys and other secrets in both versions, even when the change removes them.
+- Use distinct labeled placeholders such as `[REDACTED:API_TOKEN]`. In connection URLs, replace the password and preserve non-sensitive usernames and syntax.
 - Say visibly that credentials were redacted. If a real committed credential appears, warn that it stays in Git history and should be rotated.

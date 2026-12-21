@@ -40,6 +40,21 @@
       "id": 8,
       "prompt": "Explain this function to me; there is no diff or change to review.",
       "should_trigger": false
+    },
+    {
+      "id": 9,
+      "prompt": "Show a new support rep a picture of what this ticket promises versus what the linked PR delivers for customers.",
+      "should_trigger": false
+    },
+    {
+      "id": 10,
+      "prompt": "Teach a beginner how this PR works with an HTML walkthrough of the changed lines and their syntax.",
+      "should_trigger": true
+    },
+    {
+      "id": 11,
+      "prompt": "I am new to programming. Use pictures to teach me why retries can produce duplicate emails.",
+      "should_trigger": false
     }
   ]
 }
