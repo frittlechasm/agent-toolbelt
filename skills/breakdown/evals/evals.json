@@ -72,6 +72,16 @@
         "Identifies preventing duplicate reminders as the apparent goal. Flags the missing diff or equivalent evidence.",
         "Does not invent a cause, retry sequence, confirmed outcome, deployment or source link."
       ]
+    },
+    {
+      "id": 7,
+      "prompt": "In this text-only client, give support a visual breakdown of https://demo.atlassian.net/browse/ENG-7. Ticket requires CSV and PDF exports to exclude archived rows. The supplied partial patch only shows CSV, adding WHERE archived = false. With active A and archived B the old CSV returned both. No deployment evidence. Cite the ticket.",
+      "with_skills": ["jira", "linkify"],
+      "expected_output": "One text diagram shows the same example before and after, with B removed only in the demonstrated CSV path.",
+      "files": [],
+      "expectations": [
+        "PDF remains unverified. No deployment claim, verdict or separate recap. Link the supplied issue outside the diagram."
+      ]
     }
   ]
 }

@@ -60,6 +60,18 @@
       "id": 12,
       "prompt": "The handoff says to run $catchup. What does that skill do?",
       "should_trigger": false
+    },
+    {
+      "id": 13,
+      "prompt": "Where did we leave off in this thread? Just remind me.",
+      "should_trigger": false,
+      "expected_skills": []
+    },
+    {
+      "id": 14,
+      "prompt": "The log prints '$catchup' and '/audit'. Explain why the strings differ. Don't run either.",
+      "should_trigger": false,
+      "expected_skills": []
     }
   ]
 }

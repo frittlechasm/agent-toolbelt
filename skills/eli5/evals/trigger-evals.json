@@ -60,6 +60,18 @@
       "id": 12,
       "prompt": "I am new to programming. Use pictures to teach me why retries can produce duplicate emails.",
       "should_trigger": true
+    },
+    {
+      "id": 13,
+      "prompt": "Why does a Postgres index speed up lookups? Two sentences, plain text.",
+      "should_trigger": false,
+      "expected_skills": []
+    },
+    {
+      "id": 14,
+      "prompt": "Teach a beginner visually why an expiring cache can return stale data. Use simple illustrations.",
+      "should_trigger": true,
+      "expected_skills": ["eli5"]
     }
   ]
 }

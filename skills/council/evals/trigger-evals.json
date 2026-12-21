@@ -50,6 +50,12 @@
       "id": 10,
       "prompt": "Critique the spacing and typography in this screenshot.",
       "should_trigger": false
+    },
+    {
+      "id": 11,
+      "prompt": "Use $council to review PR 42 and report its verdict.",
+      "should_trigger": true,
+      "expected_skills": ["council"]
     }
   ]
 }

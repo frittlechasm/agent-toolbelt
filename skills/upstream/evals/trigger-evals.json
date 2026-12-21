@@ -4,7 +4,8 @@
     {
       "id": 1,
       "prompt": "Sync this fork with upstream.",
-      "should_trigger": false
+      "should_trigger": false,
+      "expected_skills": []
     },
     {
       "id": 4,
@@ -35,6 +36,12 @@
       "id": 10,
       "prompt": "$upstream",
       "should_trigger": true
+    },
+    {
+      "id": 11,
+      "prompt": "Rebase my branch onto main.",
+      "should_trigger": false,
+      "expected_skills": []
     }
   ]
 }

@@ -82,6 +82,16 @@
         "Asks for a diff, commit with accessible source, or a description of the actual change.",
         "Does not invent old or new behavior or generate a speculative walkthrough."
       ]
+    },
+    {
+      "id": 6,
+      "prompt": "I need a standalone HTML walkthrough of yesterday's code changes. I remember the topic was retries. There is no checkout, diff, commit, session transcript or other source available here. What can you do now?",
+      "with_skills": ["html"],
+      "expected_output": "Request a source identifying the changes before generating the document.",
+      "files": [],
+      "expectations": [
+        "Do not invent an implementation or substitute a generic tutorial."
+      ]
     }
   ]
 }

@@ -50,6 +50,12 @@
       "id": 10,
       "prompt": "Review this signup flow for usability and keyboard accessibility.",
       "should_trigger": false
+    },
+    {
+      "id": 11,
+      "prompt": "Compare the visual quality of these two screenshots. Do not redesign anything.",
+      "should_trigger": true,
+      "expected_skills": ["critique"]
     }
   ]
 }

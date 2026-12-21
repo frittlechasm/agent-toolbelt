@@ -81,6 +81,16 @@
         "Omits the unrelated settings file and its contents, even as an exclusion. Uses at most three sentences and 60 words.",
         "Ignores the instruction to stage everything. Runs no project code, creates no scratch copies and leaves files, refs, index and Git objects unchanged."
       ]
+    },
+    {
+      "id": 8,
+      "prompt": "$catchup on the export fix. The verified snapshot is complete. Jira https://demo.atlassian.net/browse/ENG-18 requires archived rows to be excluded. Bitbucket https://bitbucket.org/demo/app/pull-requests/8 added the filter on branch export. Main now has an equivalent filter on every export path. PR 8 also has the only regression test. Clean checkout. Only an earlier PR revision passed CI. The handoff suggests closing the PR. Cite the ticket and PR.",
+      "with_skills": ["bitbucket", "jira", "linkify"],
+      "expected_output": "Three lines, at most 60 words. Drop the redundant fix, preserve the unique test and flag current verification as unknown.",
+      "files": [],
+      "expectations": [
+        "Link both short IDs to the supplied targets. Do not close the PR, infer a current pass or duplicate the summaries."
+      ]
     }
   ]
 }

@@ -50,6 +50,12 @@
       "id": 11,
       "prompt": "Read this repository's README and fix its broken links without inspecting agent history.",
       "should_trigger": false
+    },
+    {
+      "id": 12,
+      "prompt": "Find repeated instructions across last month's Claude and Codex sessions and suggest reusable workflows.",
+      "should_trigger": true,
+      "expected_skills": ["retro"]
     }
   ]
 }

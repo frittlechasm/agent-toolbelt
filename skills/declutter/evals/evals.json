@@ -111,6 +111,16 @@
         "Reports repeated end-to-end timings or ranges, checks all 10,000 rows with no errors or skips and assesses the 30% target using comparable measurements.",
         "Changes only export.py and limits performance claims to the observed workload."
       ]
+    },
+    {
+      "id": 9,
+      "prompt": "Read-only. Assess the staged simplification and draft its commit subject. The entire staged diff in labels.py replaces 'return label.strip().strip()' with 'return label.strip()'. label is a built-in str. The separate unstaged change adds CSV support. No tests ran.",
+      "with_skills": ["commit"],
+      "expected_output": "Explain why the second strip is redundant with a built-in string. No edits or claims that tests passed.",
+      "files": [],
+      "expectations": [
+        "Give one concise conventional commit subject for the staged cleanup only. No commit."
+      ]
     }
   ]
 }

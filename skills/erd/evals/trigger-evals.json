@@ -50,6 +50,12 @@
       "id": 10,
       "prompt": "Draw a Mermaid sequence diagram for the checkout request.",
       "should_trigger": false
+    },
+    {
+      "id": 11,
+      "prompt": "Draw only an ERD from these migrations, with foreign keys and cardinalities.",
+      "should_trigger": true,
+      "expected_skills": ["erd"]
     }
   ]
 }

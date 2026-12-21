@@ -65,6 +65,12 @@
       "id": 13,
       "prompt": "Animate a dot along the API-to-queue connection in this deployment topology.",
       "should_trigger": false
+    },
+    {
+      "id": 14,
+      "prompt": "Draw a process flow for this PR's upload retry loop with its failure branch.",
+      "should_trigger": true,
+      "expected_skills": ["flowchart"]
     }
   ]
 }

@@ -1,6 +1,6 @@
 ---
 name: jira
-description: Search, read, create, or update Jira Cloud tickets and comments, including attachments.
+description: Search, read, create or update Jira Cloud tickets and comments, including attachments. Skip bulk deletion requests.
 metadata:
     scope: global
     agents: claude, codex, antigravity

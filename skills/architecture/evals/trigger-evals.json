@@ -45,6 +45,12 @@
       "id": 9,
       "prompt": "Create a standalone architecture diagram for these supplied components.",
       "should_trigger": false
+    },
+    {
+      "id": 10,
+      "prompt": "Trace this codebase from its entry points for onboarding and include a system topology diagram.",
+      "should_trigger": true,
+      "expected_skills": ["architecture", "topology"]
     }
   ]
 }

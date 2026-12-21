@@ -75,6 +75,12 @@
       "id": 15,
       "prompt": "I am new to programming. Use pictures to teach me why retries can produce duplicate emails.",
       "should_trigger": false
+    },
+    {
+      "id": 16,
+      "prompt": "Show a customer a single diagram of what this ticket promised versus what the patch actually delivered.",
+      "should_trigger": true,
+      "expected_skills": ["breakdown"]
     }
   ]
 }

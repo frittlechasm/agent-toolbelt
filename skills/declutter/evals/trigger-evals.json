@@ -55,6 +55,12 @@
       "id": 11,
       "prompt": "Explain which AGENTS.md files apply in this checkout and how Codex discovers my skills.",
       "should_trigger": false
+    },
+    {
+      "id": 12,
+      "prompt": "Use $declutter to simplify the staged changes and then draft a commit message.",
+      "should_trigger": true,
+      "expected_skills": ["declutter", "commit"]
     }
   ]
 }

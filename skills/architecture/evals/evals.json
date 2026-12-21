@@ -55,6 +55,16 @@
         "Checks the billing implementation and ADR, distinguishes a future queue option from the current call and identifies unresolved timeout reconciliation.",
         "Provides usable corrected wording without modifying the checkout or querying live systems."
       ]
+    },
+    {
+      "id": 5,
+      "prompt": "Plan an architecture report for onboarding. Return only a concise source-backed outline of what belongs in the system map, process flow and ERD. Do not render. app.py:4 receives POST /jobs, inserts a job and publishes its ID to queue Q. worker.py:7 consumes Q and on failure retries once, then stops. schema.sql:2 defines jobs(id PK, owner_id NOT NULL FK users.id) and users(id PK). deploy.yaml:9 sets worker replicas to 2.",
+      "with_skills": ["topology", "flowchart", "erd"],
+      "expected_output": "Distinguish component links, the bounded retry path and the many-to-one owner relationship. No inferred worker database write or queue table.",
+      "files": [],
+      "expectations": [
+        "Cite supplied sources. Treat replica count as configuration, not observed runtime. No extra documents."
+      ]
     }
   ]
 }

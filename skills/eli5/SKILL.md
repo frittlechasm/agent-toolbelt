@@ -1,6 +1,6 @@
 ---
 name: eli5
-description: Create visual beginner explanations when explicitly requested. Not for plain-text explanations or code-change walkthroughs.
+description: Explain a concept to a beginner only when the user asks for visuals. Skip text-only explanations and code-change walkthroughs.
 metadata:
     scope: global
     agents: all

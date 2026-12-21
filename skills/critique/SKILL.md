@@ -1,6 +1,6 @@
 ---
 name: critique
-description: Review UI screenshots for visual quality, variant comparison, or final critique. Not for implementation, accessibility-only audits, or code review.
+description: Assess visual quality or compare UI screenshots and mockups. Skip implementation, code review and usability or accessibility checks.
 metadata:
     scope: global
     agents: all

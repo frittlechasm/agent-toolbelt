@@ -40,6 +40,12 @@
       "id": 8,
       "prompt": "Any new shortcuts or settings in the latest T3 Code release?",
       "should_trigger": false
+    },
+    {
+      "id": 9,
+      "prompt": "What changed in the latest stable version of this desktop app?",
+      "should_trigger": false,
+      "expected_skills": []
     }
   ]
 }

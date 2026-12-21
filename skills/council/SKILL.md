@@ -1,6 +1,6 @@
 ---
 name: council
-description: Have Opus and Astra independently review code, findings, approaches, or ideas and debate disagreements.
+description: Use for every request for a council or independent Opus and Astra verdicts, including council reviews with conditional PR approval.
 metadata:
     scope: t3code
     agents: claude, codex, antigravity

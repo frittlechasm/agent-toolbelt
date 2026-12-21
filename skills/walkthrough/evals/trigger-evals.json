@@ -55,6 +55,12 @@
       "id": 11,
       "prompt": "I am new to programming. Use pictures to teach me why retries can produce duplicate emails.",
       "should_trigger": false
+    },
+    {
+      "id": 12,
+      "prompt": "Explain yesterday's coding session as a standalone HTML code walkthrough, line by line.",
+      "should_trigger": true,
+      "expected_skills": ["walkthrough"]
     }
   ]
 }
