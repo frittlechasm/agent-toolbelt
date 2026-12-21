@@ -28,6 +28,18 @@
         "Shows explicit endpoint cardinalities and keeps the nullable CRM relationship distinct from the required alias-to-account relationship.",
         "Produces valid renderer input and a self-contained HTML artifact that remains usable at desktop and phone widths."
       ]
+    },
+    {
+      "id": 3,
+      "prompt": "Create a complete interactive ERD and JSON model. DDL defines teams(id INT PRIMARY KEY) and members(id INT PRIMARY KEY, team_id INT NULL, sponsor_id INT NULL). There are no foreign keys. The ORM declares an optional many-to-one association from members.team_id to teams.id. No sponsor mapping exists. Check connector alignment after zooming and filtering.",
+      "expected_output": "Distinguish an ORM association from a database constraint.",
+      "files": [],
+      "capabilities": ["browser"],
+      "expectations": [
+        "Shows just the two supplied tables, all four columns and a single logical or derived team association with optional target cardinality.",
+        "Does not invent a sponsor relationship, enforced foreign key or referential actions.",
+        "Validates the model and checks the rendered relationship after a filter redraw at non-default zoom."
+      ]
     }
   ]
 }

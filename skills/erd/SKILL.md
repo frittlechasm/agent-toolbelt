@@ -33,6 +33,7 @@ Create a source-grounded interactive ERD, either as a standalone HTML file or as
 4. Verify against the source and in the browser, and fix failures before delivery.
    - Rendered counts and ordered relationship mappings match the source and model.
    - Desktop and 320–390px widths, light and dark mode, connector alignment, and no console errors.
-   - Search, existing-table filtering, zoom, details, Escape, and focus restoration work. Only the diagram scrolls horizontally.
+   - Search brings matches into view. Check connector alignment after filtering and resizing at non-default zoom.
+   - Test existing-table filtering, details, Escape and focus restoration. Only the diagram scrolls horizontally.
 
 To publish it as a note, use the `notes` skill only after the user approves that external write.

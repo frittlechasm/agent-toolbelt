@@ -154,8 +154,10 @@
       background: var(--ground);
     }
     .stage:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
-    .zoom-wrap { width: max-content; transform-origin: 0 0; }
+    .zoom-wrap { width: max-content; overflow: clip; }
     .canvas {
+      transform-origin: 0 0;
+      transform: scale(var(--zoom, 1));
       position: relative;
       z-index: 0;
       display: flex;
@@ -216,7 +218,7 @@
       transition: opacity .15s, border-color .15s;
     }
     .table-card.existing { border-style: dashed; background: var(--surface-2); }
-    .table-card.hidden { display: none; }
+    .table-card.hidden, .lane:not(:has(.table-card:not(.hidden))) { display: none; }
     .table-card.mute { opacity: .18; }
     .table-card.selected { border-color: var(--group-color); outline: 2px solid var(--group-color); }
     .table-heading {
@@ -402,7 +404,7 @@
       body { display: block; background: #fff; color: #111; }
       .bar, .legend, .scrim, .dialog { display: none !important; }
       .stage { overflow: visible; }
-      .zoom-wrap { transform: none !important; width: auto !important; height: auto !important; }
+      .zoom-wrap { overflow: visible; width: auto !important; height: auto !important; }
       .canvas { transform: scale(.72); transform-origin: top left; }
     }
   </style>
@@ -451,6 +453,8 @@
     <span class="legend-item"><span class="legend-line derived"></span>derived relationship</span>
     <span class="legend-item"><span class="key pk">PK</span>primary key</span>
     <span class="legend-item"><span class="key fk">FK</span>foreign-key column</span>
+    <span class="legend-item"><span class="key uq">UQ</span>unique column</span>
+    <span class="legend-item"><b>Bold</b> = not null</span>
     <span class="legend-item">dashed card = existing table</span>
   </footer>
 
@@ -583,21 +587,22 @@
       return canvas.querySelector(`.table-card[data-table="${CSS.escape(tableId)}"]`);
     }
 
-    function endpointAnchor(endpoint) {
+    function endpointAnchor(endpoint, toLocal) {
       const card = cardFor(endpoint.table);
       if (!card || card.classList.contains('hidden')) return null;
-      const canvasBox = canvas.getBoundingClientRect();
       const cardBox = card.getBoundingClientRect();
+      const left = new DOMPoint(cardBox.left, 0).matrixTransform(toLocal).x;
+      const right = new DOMPoint(cardBox.right, 0).matrixTransform(toLocal).x;
       const rows = endpoint.columns.map(column => card.querySelector(`.column[data-column="${CSS.escape(column)}"]`));
       if (rows.some(row => !row)) return null;
       const ys = rows.map(row => {
         const box = row.getBoundingClientRect();
-        return box.top - canvasBox.top + box.height / 2;
+        return new DOMPoint(0, box.top + box.height / 2).matrixTransform(toLocal).y;
       });
       return {
-        left: cardBox.left - canvasBox.left,
-        right: cardBox.right - canvasBox.left,
-        center: cardBox.left - canvasBox.left + cardBox.width / 2,
+        left,
+        right,
+        center: (left + right) / 2,
         y: ys.reduce((sum, value) => sum + value, 0) / ys.length,
         ys,
         minY: Math.min(...ys),
@@ -679,16 +684,18 @@
     }
 
     function drawRelationships() {
-      const width = canvas.scrollWidth;
-      const height = canvas.scrollHeight;
+      const width = canvas.offsetWidth;
+      const height = canvas.offsetHeight;
       wires.setAttribute('width', width);
       wires.setAttribute('height', height);
       wires.setAttribute('viewBox', `0 0 ${width} ${height}`);
       wires.replaceChildren();
+      // Rows are measured in viewport pixels. The SVG already inherits the canvas zoom.
+      const toLocal = wires.getScreenCTM().inverse();
       const endpoints = new Map();
       MODEL.relationships.forEach(relationship => {
-        const fromAnchor = endpointAnchor(relationship.from);
-        const toAnchor = endpointAnchor(relationship.to);
+        const fromAnchor = endpointAnchor(relationship.from, toLocal);
+        const toAnchor = endpointAnchor(relationship.to, toLocal);
         if (!fromAnchor || !toAnchor) return;
         const sameTable = relationship.from.table === relationship.to.table;
         const sameLane = tableById[relationship.from.table].group === tableById[relationship.to.table].group;
@@ -845,6 +852,7 @@
 
     function applyFilter() {
       const query = document.getElementById('search').value.trim().toLowerCase();
+      if (query) stage.scrollTo(0, 0);
       let visible = 0;
       MODEL.tables.forEach(table => {
         const haystack = [table.name, table.note, ...table.columns.flatMap(column => [column.name, column.type, column.note])].filter(Boolean).join(' ').toLowerCase();
@@ -858,9 +866,9 @@
 
     function setZoom(nextZoom) {
       zoom = Math.min(1.4, Math.max(.4, nextZoom));
-      zoomWrap.style.transform = `scale(${zoom})`;
-      zoomWrap.style.width = `${canvas.scrollWidth * zoom}px`;
-      zoomWrap.style.height = `${canvas.scrollHeight * zoom}px`;
+      canvas.style.setProperty('--zoom', zoom);
+      zoomWrap.style.width = `${canvas.offsetWidth * zoom}px`;
+      zoomWrap.style.height = `${canvas.offsetHeight * zoom}px`;
       document.getElementById('zoom-reset').textContent = `${Math.round(zoom * 100)}%`;
     }
 
