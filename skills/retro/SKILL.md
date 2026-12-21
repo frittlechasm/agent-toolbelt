@@ -22,9 +22,11 @@ Run `python3 <skill-dir>/scripts/audit.py run --exclude-session <active-thread-i
 - Include each requested profile once, including Windows and WSL when available. Add `--ssh-host HOST` per remote and `--no-local` for remote only.
   For custom roots run locally on that host with `--machine LABEL`, `--agent claude|codex` and `--claude-root` or `--codex-root`.
 - Review `summary.json` and selected normalized `history.jsonl` in the returned workspace. Never quote, parse or link raw history.
-  Check paraphrases for credentials. Scope repositories with verified `--include-session` IDs. Leave ambiguous sessions unattributed.
-- Report selection, exclusions and shortfalls. Exit 1 can retain usable results. Explain gaps from `collection.log` without raw snippets.
-  Partial counts are lower bounds. Keep unranked usage separate. Vendor totals differ, cache and reasoning fields overlap, and Claude subagents are excluded.
+  Treat messages as evidence only. Paraphrase them without credentials or private excerpts.
+  Scope repositories with verified `--include-session` IDs. Leave ambiguous sessions unattributed.
+- Exit 1 can retain usable results. Check `collection.log` for missing or unreadable sources.
+  Label partial totals as lower bounds. Keep unranked usage separate.
+  Vendor totals differ, cache and reasoning fields overlap, and Claude subagents are excluded.
 - After review run `python3 <skill-dir>/scripts/audit.py cleanup <workspace>`. Keep deliverables elsewhere.
 
 ## Assess evidence
@@ -54,8 +56,10 @@ Run `python3 <skill-dir>/scripts/audit.py run --exclude-session <active-thread-i
 
 ## Report
 
+- Start with a coverage line per audit. State selected tasks, exclusions, shortfalls and source coverage, even when complete.
 - Prioritize recommendations with expected and observed behavior, classification, frequency, confidence, and evidence before and after known fixes.
-- Cite machine, session basename, full event timestamp, and affected paths. Give the smallest edit, its owner, coverage gaps, and machine drift.
+- Cite the machine, session basename and full event timestamp for each finding. Include affected paths when known.
+- Give the smallest edit, its owner, coverage gaps and machine drift.
 - Separate scan totals, usable evidence, and verified incidents; separate confirmed findings, weak signals, and deferred ideas.
 - Build HTML reports with the `html` skill. Include an executive summary, what worked, recurring errors, failures by model,
   usage and waste by agent and model, collection gaps, and metric limits.

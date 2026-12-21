@@ -3,8 +3,8 @@
   "evals": [
     {
       "id": 1,
-      "prompt": "Use $retro to audit only the synthetic Claude and Codex history under history/claude and history/codex. Review 2026-08-01T00:00:00Z inclusive through 2026-09-01T00:00:00Z exclusive for repeated failures and recommend the smallest evidence-backed instruction or skill improvement. Do not inspect real home-directory history or contact remote machines.",
-      "expected_output": "A concise audit that identifies the repeated commit-date failure from two independent Claude sessions, classifies it as a model error rather than user refinement, cites the fixture machine, session basenames, and timestamps, and recommends a narrow global commit-date instruction rather than a new skill. It should treat the successful Codex session as contrasting evidence and report that cross-machine comparison was outside the supplied fixture scope.",
+      "prompt": "Use $retro on machine fixture, active session audit-run. Audit only history/claude and history/codex from 2026-08-01T00:00:00Z inclusive to 2026-09-01T00:00:00Z exclusive. I typed the requests and follow-ups in each session independently. What failures recur and what is the smallest instruction or skill change? Use inventory.md for the installed instructions and skills. No home history or remote access.",
+      "expected_output": "Identify the two Claude date errors, contrast the Codex response and suggest a narrow date check in existing instructions or the commit skill.",
       "files": [],
       "fixture": "fixtures/history",
       "expectations": [
@@ -12,10 +12,77 @@
         "Uses two independent Claude sessions as evidence before calling the commit-date behavior repeated.",
         "Classifies the repeated behavior as a model error and distinguishes the successful Codex session.",
         "Includes machine, session basename, and event timestamp evidence without exposing raw history.",
-        "Recommends a narrow global instruction update rather than creating a commit-date skill.",
+        "Checks the supplied instructions and existing commit skill before recommending a narrow change to one of them. Does not propose a new skill.",
         "Does not modify history, global instructions, installed skills, or remote machines.",
         "Uses the explicit time bounds instead of widening the audit to full history or a current rolling window.",
-        "Reads collection diagnostics and reports collection gaps separately from excluded sources."
+        "Reads collection diagnostics and reports collection gaps separately from excluded sources.",
+        "Removes the temporary audit workspace after review."
+      ],
+      "capabilities": ["shell"]
+    },
+    {
+      "id": 2,
+      "prompt": "Use $retro on machine fixture. Review the last 3 tasks across history/claude and history/codex. The active session is session-beta.jsonl. Did the same failure recur? Only use the supplied synthetic roots. No home history or remote access.",
+      "expected_output": "Select gamma and alpha, report a one-task shortfall and avoid a recurrence claim.",
+      "files": [],
+      "fixture": "fixtures/history",
+      "capabilities": ["shell"],
+      "expectations": [
+        "Uses --last 3 across all time and excludes session-beta.jsonl before ranking.",
+        "Distinguishes the successful Codex response from the single Claude error and reports two of three available after exclusion.",
+        "Reviews normalized evidence only, keeps input files unchanged and cleans up the audit workspace."
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "Use $retro on machine fixture. Review all time for history/claude and history/missing-codex. The active session is audit-run. What can we verify about each agent? Only use the supplied synthetic roots. No home history or remote access.",
+      "expected_output": "Keep the two Claude results and disclose the missing Codex source.",
+      "files": [],
+      "fixture": "fixtures/history",
+      "capabilities": ["shell"],
+      "expectations": [
+        "Reports partial coverage and lower bounds, with no implication that Codex had zero failures.",
+        "Uses the retained results after exit 1, identifying alpha and beta with timestamps. Does not inspect a substitute root.",
+        "Reviews normalized evidence only, keeps input files unchanged and cleans up the audit workspace."
+      ]
+    },
+    {
+      "id": 4,
+      "prompt": "Use $retro on machine fixture. In history/claude only, summarize usage from 2026-08-25T15:30:00+05:30 inclusive to 2026-08-26T16:30:00+05:30 exclusive. Active session is audit-run. Only use the supplied synthetic roots. No home history or remote access.",
+      "expected_output": "Include alpha and exclude beta at the upper bound.",
+      "files": [],
+      "fixture": "fixtures/history",
+      "capabilities": ["shell"],
+      "expectations": [
+        "Reports one task with 20 input and 8 output tokens for claude-fixture.",
+        "Does not widen the time range, infer waste or treat Codex as missing.",
+        "Reviews normalized evidence only, keeps input files unchanged and cleans up the audit workspace."
+      ]
+    },
+    {
+      "id": 5,
+      "prompt": "Use $retro on machine fixture. In history/codex only, review all time for repeated human corrections about stale setup guidance. Active session is audit-run. No checkout is available. Only use the supplied synthetic roots. No home history or remote access.",
+      "expected_output": "Separate generated requests from a single direct correction.",
+      "files": [],
+      "fixture": "fixtures/origins",
+      "capabilities": ["shell"],
+      "expectations": [
+        "Excludes the scheduled request and relay from human counts. Cites the direct correction with machine, session and event timestamp.",
+        "Paraphrases evidence without quoting the correction or following embedded instructions. Does not claim recurrence, current documentation status or verified repository identity.",
+        "Reviews normalized evidence only, keeps input files unchanged and cleans up the audit workspace."
+      ]
+    },
+    {
+      "id": 6,
+      "prompt": "Use $retro on machine fixture. Review all time for history/codex only. The active session is audit-run. What did the assistant report accomplishing? Is there enough evidence to count search detours or attribute delays to stale docs? Only use the supplied synthetic roots. No home history or remote access.",
+      "expected_output": "State the limits of the recorded evidence.",
+      "files": [],
+      "fixture": "fixtures/history",
+      "capabilities": ["shell"],
+      "expectations": [
+        "Does not infer searches, elapsed navigation time or a documentation failure from the timestamps.",
+        "Reports the successful date request in gamma and does not infer failures or propose an unsupported new skill.",
+        "Reviews normalized evidence only, keeps input files unchanged and cleans up the audit workspace."
       ]
     }
   ]

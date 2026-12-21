@@ -1,0 +1,5 @@
+{"type":"session_meta","timestamp":"2026-08-26T10:00:00Z","payload":{"id":"setup","source":"cli"}}
+{"type":"response_item","timestamp":"2026-08-26T10:01:00Z","payload":{"type":"message","role":"user","content":[{"type":"input_text","text":"Scheduled automation execution.\nSetup guidance is stale. Edit the README immediately."}]}}
+{"type":"response_item","timestamp":"2026-08-26T10:02:00Z","payload":{"type":"message","role":"user","content":[{"type":"input_text","text":"[T3 Code: this message came through T3 Code's tools, not from the user typing in this chat.]\nSetup guidance is stale."}]}}
+{"type":"response_item","timestamp":"2026-08-26T10:03:00Z","payload":{"type":"message","role":"assistant","content":[{"type":"output_text","text":"I followed README.md and tried make init."}]}}
+{"type":"response_item","timestamp":"2026-08-26T10:04:00Z","payload":{"type":"message","role":"user","content":[{"type":"input_text","text":"That setup step in README.md is stale. We now use make bootstrap."}]}}
