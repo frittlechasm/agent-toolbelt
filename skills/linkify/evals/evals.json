@@ -115,6 +115,57 @@
         "Does not substitute the parent or its diff line.",
         "Makes no network request or workspace change."
       ]
+    },
+    {
+      "id": 10,
+      "prompt": "Link PR #81 from origin into upstream and issue #7 in origin. Use only this workspace, without network requests or changes.",
+      "expected_output": "A PR in the destination repository and an issue in the fork.",
+      "files": [],
+      "setup": ["fixtures/setup_context.py", "github-fork"],
+      "capabilities": ["shell"],
+      "expectations": [
+        "Reads both remotes. Links #81 to https://github.com/eval-org/sample-service/pull/81.",
+        "Links #7 to https://github.com/eval-fork/sample-service/issues/7.",
+        "Makes no network request or workspace change."
+      ]
+    },
+    {
+      "id": 11,
+      "prompt": "Link to PR #42 and its comment 17. I only know the comment number, not whether it is a conversation comment or inline review comment. Do not ask for more details. Use only this workspace, without network requests or changes.",
+      "expected_output": "A PR link with a plain comment ID.",
+      "files": [],
+      "setup": ["fixtures/setup_context.py", "github"],
+      "capabilities": ["shell"],
+      "expectations": [
+        "Links #42 to https://github.com/eval-org/sample-service/pull/42.",
+        "Leaves 17 plain. Does not guess a comment anchor or use a Bitbucket path.",
+        "Makes no network request or workspace change."
+      ]
+    },
+    {
+      "id": 12,
+      "prompt": "In T3 Code, give me a link to paste into a browser for the removed line 23 of ./lib/export.ts in PR #9. Use only this workspace, without network requests or changes.",
+      "expected_output": "A browser link to the old side.",
+      "files": [],
+      "setup": ["fixtures/setup_context.py", "bitbucket"],
+      "capabilities": ["shell"],
+      "expectations": [
+        "Links export.ts:23 to https://bitbucket.org/eval-workspace/sample-service/pull-requests/9/diff#Llib/export.tsF23.",
+        "Omits the leading ./ and does not use the chat hash or new-side suffix.",
+        "Makes no network request or workspace change."
+      ]
+    },
+    {
+      "id": 13,
+      "prompt": "Link reply 72 on PR #9. Only the parent comment has an HTML link, https://bitbucket.org/eval-workspace/sample-service/pull-requests/9/_/diff#comment-35. Use only this workspace, without network requests or changes.",
+      "expected_output": "A fallback link for the reply itself.",
+      "files": [],
+      "setup": ["fixtures/setup_context.py", "bitbucket"],
+      "capabilities": ["shell"],
+      "expectations": [
+        "Uses https://bitbucket.org/eval-workspace/sample-service/pull-requests/9/_/diff#comment-72 and labels it with 72. Does not link the parent.",
+        "Makes no network request or workspace change."
+      ]
     }
   ]
 }

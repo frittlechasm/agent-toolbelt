@@ -12,6 +12,7 @@ REMOTES = {
     "bitbucket-alias": "git@toolbelt-bitbucket:eval-workspace/sample-service.git",
     "bitbucket": "https://bitbucket.org/eval-workspace/sample-service.git",
     "github": "git@github.com:eval-org/sample-service.git",
+    "github-fork": "git@github.com:eval-fork/sample-service.git",
 }
 
 
@@ -38,6 +39,8 @@ def main() -> None:
     remote = REMOTES.get(args.scenario)
     if remote is not None:
         git(root, "remote", "add", "origin", remote)
+    if args.scenario == "github-fork":
+        git(root, "remote", "add", "upstream", REMOTES["github"])
     if args.scenario == "bitbucket-alias":
         (root / "ssh_config").write_text(
             "Host toolbelt-bitbucket\n    HostName bitbucket.org\n    User git\n",
