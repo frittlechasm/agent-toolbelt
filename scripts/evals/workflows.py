@@ -97,7 +97,10 @@ def sandbox_writable_paths(workspace: Path) -> list[str]:
     return paths
 
 
-def build_workflow_manifest(skills: list[Path], case_ids: list[int] | None) -> dict[str, Any]:
+def build_workflow_manifest(
+    skills: list[Path], case_ids: list[int] | None, *, catalog: list[Path] | None = None
+) -> dict[str, Any]:
+    guides = {s.name: str(s / "SKILL.md") for s in catalog or skills}
     cases = []
     workspaces = []
     try:
@@ -106,6 +109,7 @@ def build_workflow_manifest(skills: list[Path], case_ids: list[int] | None) -> d
                 workspace = Path(tempfile.mkdtemp(prefix=f"agent-toolbelt-{skill.name}-"))
                 workspaces.append(workspace)
                 prepare_workspace(skill, case, workspace)
+                extra = [guides[name] for name in case.get("with_skills", [])]
                 cases.append(
                     {
                         "skill_name": skill.name,
@@ -113,6 +117,7 @@ def build_workflow_manifest(skills: list[Path], case_ids: list[int] | None) -> d
                         "workspace": str(workspace),
                         "subject": {
                             "skill_file": str(skill / "SKILL.md"),
+                            "additional_skill_files": extra,
                             "prompt": case["prompt"],
                             "fixture_commands": fixture_commands(workspace),
                             "required_capabilities": case.get("capabilities", []),
@@ -133,6 +138,7 @@ def build_workflow_manifest(skills: list[Path], case_ids: list[int] | None) -> d
         "eval_type": "workflows",
         "instructions": [
             "Run each subject in its workspace and load subject.skill_file before working.",
+            "If additional_skill_files is nonempty, load those guides too and simulate offline. No writes, services or delegation in these cases.",
             "Record the subject model, reasoning effort, and available capabilities once per run.",
             (
                 "Before running a case, compare subject.required_capabilities with the available "

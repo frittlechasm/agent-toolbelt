@@ -8,6 +8,7 @@ from pathlib import Path
 from checks.run_unit_tests import run_unit_tests
 from checks.validate_evals import validate_evals
 from checks.validate_skills import validate_skills
+from evals.portfolio import build_portfolio
 
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -18,6 +19,11 @@ def main() -> int:
     skills, skill_errors = validate_skills(REPO_ROOT, SKILLS_ROOT)
     eval_errors, stats = validate_evals(REPO_ROOT, skills)
     errors = skill_errors + eval_errors
+    if not errors:
+        try:
+            portfolio = build_portfolio(REPO_ROOT, skills)
+        except (OSError, ValueError) as error:
+            errors.append(str(error))
 
     print("==> Skill and eval definitions")
     for error in errors:
@@ -26,7 +32,8 @@ def main() -> int:
         print(
             "OK "
             f"{len(skills)} skills, {stats['eval_files']} eval files, "
-            f"{stats['workflow_cases']} workflow cases, {stats['trigger_cases']} trigger cases"
+            f"{stats['workflow_cases']} workflow cases, {stats['trigger_cases']} trigger cases, "
+            f"{len(portfolio['judge']['exact'])} exact routes, {len(portfolio['workflows'])} multi-skill cases"
         )
 
     missing_workflows = stats["missing_workflow_evals"]
@@ -37,9 +44,7 @@ def main() -> int:
         print(f"INFO skills without trigger evals: {', '.join(missing_triggers)}")
     if stats["fixture_cases"]:
         print(f"INFO workflow cases with fixtures: {stats['fixture_cases']}")
-    model_cases = stats["workflow_cases"] + stats["trigger_cases"]
-    if model_cases:
-        print(f"INFO model-dependent cases validated but not executed: {model_cases}")
+    print("INFO model-dependent cases are not executed by this check")
 
     print("\n==> Unit tests")
     tests_ok, tests_run, directories = run_unit_tests(REPO_ROOT)

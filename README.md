@@ -42,10 +42,18 @@ Do not sync unfinished changes to remote hosts or ChatGPT ZIPs.
 | `./scripts/check` | Validates skills and evals, then runs Python unit tests. |
 | `./scripts/eval triggers [skill ...]` | Prepares trigger evals for the calling agent. |
 | `./scripts/eval workflows [skill ...]` | Prepares workflow evals and isolated workspaces. |
+| `./scripts/eval portfolio` | Prepares full-catalog routing checks and offline multi-skill workflows. |
+| `./scripts/eval portfolio --score run.json` | Scores a recorded run against the current portfolio. |
 | `./scripts/sync-skills check [--host <host>] [--skill <name>]` | Reports missing, changed, mislinked, or stale installs. |
 | `./scripts/sync-skills apply [--host <host>] [--skill <name>]` | Installs skills for the selected machine and removes stale installs. |
 
 `scripts/eval` prepares cases but does not invoke a model. Follow its JSON manifest to run subjects, record results, and clean up workspaces.
+
+Keep portfolio cases with their owning skill. Identical prompts share one routing decision.
+In `trigger-evals.json`, add `expected_skills` to check the full selection, including `[]` for none.
+In `evals.json`, use `with_skills` to list the other guides for a self-contained offline simulation.
+Keep private cases in the private checkout. The portfolio manifest describes the run format.
+Scoring exits 1 for mismatches, failures or skips and 2 for incomplete, stale or invalid input.
 
 A folder without its own `SKILL.md` groups related skills one level deep; grouped skills keep their own names when installed or exported.
 Local installs link to this checkout; SSH installs use `rsync` (required on both machines) and preserve machine-local `.env` files.

@@ -26,8 +26,9 @@ OPTIONAL_EVAL_FIELDS = {
         "capabilities": "nonempty_string_list",
         "fixture": "string",
         "setup": "nonempty_string_list",
+        "with_skills": "nonempty_string_list",
     },
-    "trigger-evals.json": {},
+    "trigger-evals.json": {"expected_skills": "string_list"},
 }
 
 
@@ -97,6 +98,8 @@ def validate_eval_file(path: Path, skill_name: str, repo_root: Path) -> tuple[li
             fixture_cases += 1
         if path.name == "evals.json" and "fixture" in case and "setup" in case:
             errors.append(f"{location} cannot contain both fixture and setup")
+        if "with_skills" in case and {"fixture", "setup", "capabilities"}.intersection(case):
+            errors.append(f"{location} multi-skill simulations must be self-contained")
 
         if path.name == "evals.json" and matches_type(case.get("fixture"), "string"):
             fixture = (path.parent / case["fixture"]).resolve()

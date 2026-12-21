@@ -31,18 +31,23 @@ def load_cases(skill: Path) -> list[dict[str, Any]]:
     return json.loads(path.read_text(encoding="utf-8"))["evals"]
 
 
+def catalog_entry(skill: Path) -> dict[str, Any]:
+    fields, _ = read_frontmatter(skill / "SKILL.md")
+    return {
+        "name": skill.name,
+        "description": fields["description"],
+        "allow_implicit_invocation": allows_implicit_invocation(skill),
+    }
+
+
 def build_trigger_manifest(skills: list[Path]) -> dict[str, Any]:
     cases = []
     for skill in skills:
-        fields, _ = read_frontmatter(skill / "SKILL.md")
+        entry = catalog_entry(skill)
         for case in load_cases(skill):
             cases.append(
                 {
-                    "skill": {
-                        "name": skill.name,
-                        "description": fields["description"],
-                        "allow_implicit_invocation": allows_implicit_invocation(skill),
-                    },
+                    "skill": entry,
                     "subject_input": {
                         "id": case["id"],
                         "prompt": case["prompt"],

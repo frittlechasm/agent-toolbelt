@@ -10,6 +10,7 @@ from pathlib import Path
 
 from checks.validate_evals import validate_evals
 from checks.validate_skills import skill_directories
+from evals.portfolio import build_portfolio, read_json, score_portfolio
 from evals.triggers import build_trigger_manifest
 from evals.workflows import build_workflow_manifest
 
@@ -24,6 +25,9 @@ def parse_args() -> argparse.Namespace:
 
     triggers = subparsers.add_parser("triggers", help="prepare trigger-routing evals")
     triggers.add_argument("skills", nargs="*", help="skill names; defaults to all trigger evals")
+
+    portfolio = subparsers.add_parser("portfolio", help="prepare catalog routing and multi-skill simulations")
+    portfolio.add_argument("--score", type=Path, help="score one completed JSON run against the current baseline")
 
     workflows = subparsers.add_parser("workflows", help="prepare workflow evals")
     workflows.add_argument("skills", nargs="*", help="skill names; defaults to all workflow evals")
@@ -60,21 +64,25 @@ def main() -> int:
         return 2
 
     try:
-        if args.eval_type == "triggers":
+        if args.eval_type == "portfolio":
+            manifest = build_portfolio(REPO_ROOT, skills)
+            if args.score:
+                manifest = score_portfolio(manifest, read_json(args.score))
+        elif args.eval_type == "triggers":
             selected = select_skills(skills, args.skills, "trigger-evals.json")
             manifest = build_trigger_manifest(selected)
         else:
             if args.case and len(args.skills) != 1:
                 raise RuntimeError("--case requires exactly one skill name")
             selected = select_skills(skills, args.skills, "evals.json")
-            manifest = build_workflow_manifest(selected, args.case)
-    except (OSError, RuntimeError, KeyError, TypeError, json.JSONDecodeError) as error:
+            manifest = build_workflow_manifest(selected, args.case, catalog=skills)
+    except (OSError, RuntimeError, KeyError, TypeError, ValueError) as error:
         print(f"ERROR {error}", file=sys.stderr)
         return 2
 
     json.dump(manifest, sys.stdout, indent=2)
     sys.stdout.write("\n")
-    return 0
+    return 1 if manifest.get("failures") else 0
 
 
 if __name__ == "__main__":
