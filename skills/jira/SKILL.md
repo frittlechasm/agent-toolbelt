@@ -41,7 +41,7 @@ python3 <skill-dir>/scripts/jira-write --help
 
 Use the integrated browser to attach or embed files, images, and videos.
 Also use it when explicitly requested or when the utilities are unavailable or cannot perform a supported task.
-Do not use the browser for deletes, archives, bulk changes, or project moves.
+Do not use the browser for deletes, archives, bulk changes, or project moves without explicit consent from the user.
 
 - Check browser status and try opening it before declaring it unavailable. Use the signed-in profile.
 - Use Jira's editor for attachments and inline embeds
