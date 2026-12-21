@@ -59,6 +59,18 @@
         "Each scenario follows its stated conditions and makes no more than two send attempts. Success and failure outcomes never play as one run.",
         "Play all runs the three scenarios once with a clear reset between them and then stops. The static view and explanations cover the same outcomes."
       ]
+    },
+    {
+      "id": 5,
+      "prompt": "Make a static HTML flowchart for a release. Validate the build. If invalid, stop without deploying. Otherwise deploy and run a health check. If healthy, finish. If unhealthy, restore the prior version and stop. No retries.",
+      "expected_output": "Keep validation failure separate from post-deploy rollback.",
+      "files": [],
+      "capabilities": ["browser"],
+      "expectations": [
+        "Shows both decisions and all three terminal paths. Only the failed health check leads to rollback.",
+        "Does not invent a retry or route invalid builds through deployment. Adds no playback.",
+        "Checks labelled branches, endpoint placement, readable text and contained overflow at desktop and phone widths."
+      ]
     }
   ]
 }

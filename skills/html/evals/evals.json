@@ -119,6 +119,18 @@
         "Keeps the full document readable at desktop and 320–375px widths, with any irreducible diagram overflow confined to a labelled keyboard-focusable scroller.",
         "Verifies document hierarchy, prose readability, SVG accessibility, clipping, and page-level overflow in the rendered result."
       ]
+    },
+    {
+      "id": 10,
+      "prompt": "Create an HTML table with Copy TSV. Columns are Team, Role and Response. Identity spans two rows in the Team column. The roles are Owner then Reviewer. Both response cells are blank. Preserve the merged cell visually and leave its second position empty when copied.",
+      "expected_output": "Render a semantic row span and copy a rectangular grid.",
+      "files": [],
+      "capabilities": ["browser"],
+      "expectations": [
+        "Renders Identity once across both rows and keeps the Response cells empty.",
+        "Verifies the exact three-column TSV, including an empty first field for Reviewer and both trailing blanks.",
+        "Offers keyboard operation, accessible feedback and a usable layout on narrow screens."
+      ]
     }
   ]
 }
