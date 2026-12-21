@@ -21,6 +21,7 @@ Use this for requested animation or a guided walkthrough. The rules in `diagrams
 - Highlight without thickening strokes, because `markerUnits="strokeWidth"` arrowheads grow with them.
   Give captions a fixed height so the diagram does not shift between steps.
 - Start static. In HTML, offer Play, Pause/Resume, and Replay; stop after one pass and show the full diagram.
+- Bring the start of each path into view before moving the dot. Keep it visible through the last step, including inside a scroller.
 - Drive motion, captions, and highlights from the same scenario data.
 - Switching scenarios or replaying cancels the old run, including late completion events.
 - Use native SVG animation, such as `<animateMotion>` with `<mpath>` pointing at the existing path. Hide the dot before and after playback.
@@ -33,4 +34,5 @@ Use this for requested animation or a guided walkthrough. The rules in `diagrams
 - Play every scenario and confirm each source flow and connection is covered by playback or highlight. Report any gaps and why.
 - Test direction, captions, completion, the Play all reset between scenarios, pause/resume, replay, rapid clicks, and switching mid-run.
 - Test keyboard controls, reduced motion on load and during playback, and the static fallback.
-- Check readability and overflow during playback at desktop and phone widths. Report checks you could not run.
+- At desktop and phone widths, check readability and overflow. Track the dot against the viewport, scroller and sticky controls throughout playback.
+  Report checks you could not run.

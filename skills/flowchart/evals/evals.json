@@ -45,6 +45,7 @@
         "Keeps background delivery separate from request completion. Does not invent an order between responding and sending the queued email, or claim measured timing.",
         "Starts static and follows the existing arrows with a dot while nodes and labels stay still. Completion restores the full static diagram.",
         "Browser checks cover every scenario, pause/resume, replay, repeated clicks, and changing scenarios mid-run. Old events cannot skip steps or start overlapping runs.",
+        "At phone widths, the dot stays in view from the start of each path through completion, including during Play all. Scrollers and sticky controls never hide it.",
         "Keyboard controls, reduced motion on load and on change, and the no-JavaScript fallback keep every scenario usable. Desktop and 320–375px layouts remain readable without page overflow. Reports missing coverage and checks that could not be run."
       ]
     },
@@ -57,6 +58,7 @@
       "expectations": [
         "Covers all three outcomes, including the failure branch, retry, and dead-letter path; no outcome is left as static context only.",
         "Each scenario follows its stated conditions and makes no more than two send attempts. Success and failure outcomes never play as one run.",
+        "At phone widths, the dot stays in view from the start of each path through completion, including during Play all. Scrollers and sticky controls never hide it.",
         "Play all runs the three scenarios once with a clear reset between them and then stops. The static view and explanations cover the same outcomes."
       ]
     },
