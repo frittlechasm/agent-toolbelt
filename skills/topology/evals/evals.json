@@ -86,6 +86,18 @@
         "Covers the Config store dependency with a highlight and explanation, without a travelling dot implying messages that were not supplied.",
         "Keeps all components and connections visible and provides explanations for every flow when motion is disabled."
       ]
+    },
+    {
+      "id": 6,
+      "prompt": "Draw the current deployment as a static HTML topology. The old overview says API → Queue → Worker. The deployed configuration and current code show API calling Worker directly over HTTPS. Both run inside the Payments namespace. No queue is configured. Explain the discrepancy.",
+      "expected_output": "Map only the configured direct call and flag the stale overview.",
+      "files": [],
+      "capabilities": ["browser"],
+      "expectations": [
+        "Shows API and Worker within Payments, linked directly over HTTPS. Omits the obsolete queue from the map.",
+        "Reports the conflict and does not claim observed traffic or invent infrastructure.",
+        "Checks the inline SVG and labelled overflow behavior on phone and desktop."
+      ]
     }
   ]
 }

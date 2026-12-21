@@ -72,7 +72,7 @@
     scale(el);
     const style = getComputedStyle(el);
     // Measure continuous border and route envelopes even through intentional mask gaps.
-    if (!el.getClientRects().length || style.visibility !== "visible" || style.filter !== "none" ||
+    if (!el.checkVisibility({opacityProperty: true, visibilityProperty: true}) || style.filter !== "none" ||
         style.textShadow !== "none" || el.closest("[clip-path]")) throw Error("hidden or effects");
     if (el.hasAttribute("data-region") && el.localName !== "rect") throw Error("non-rectangular region");
     const r = el.getBoundingClientRect();

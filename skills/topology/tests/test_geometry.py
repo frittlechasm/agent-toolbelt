@@ -89,3 +89,16 @@ class GeometryTests(unittest.TestCase):
         self.assertEqual(checks["endpointError"]["failed"], 1)
         self.assertEqual(checks["endpointError"]["measured"], 1)
         self.assertIn("unchecked", checks["endpointError"])
+
+    def test_transparent_content_cannot_pass_visual_checks(self):
+        result = self.render("""
+        <text data-name font-size="7" x="20" y="20">Visible</text>
+        <g opacity="0"><text data-name font-size="7" x="90" y="20">Hidden</text></g>
+        <path data-to="" d="M20 40H110" stroke="black" stroke-width=".75" opacity="0"/>
+        """)
+        checks = result["checks"]
+        self.assertEqual(checks["names"]["total"], 2)
+        self.assertEqual(checks["names"]["measured"], 1)
+        self.assertIn("unchecked", checks["names"])
+        self.assertEqual(checks["stroke"]["measured"], 0)
+        self.assertIn("unchecked", checks["stroke"])
