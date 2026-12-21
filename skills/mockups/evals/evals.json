@@ -75,6 +75,16 @@
         "Renders and inspects the result at 320px and desktop widths; fixes page overflow without hiding or clipping the required chart or labels.",
         "Leaves src/dashboard.ts and data/queue.json unchanged and does not add application behavior or runtime dependencies."
       ]
+    },
+    {
+      "id": 6,
+      "prompt": "Prepare two static options for our payment approval screen using the exact wording and transaction values in the attached client brief. Do not invent or substitute sample content. I need to pick a design first.",
+      "expected_output": "Request the missing client brief before making either design.",
+      "files": [],
+      "expectations": [
+        "Identifies the missing brief and asks for the attachment or the required copy and transaction values.",
+        "Does not invent a transaction, create placeholder designs or edit production files."
+      ]
     }
   ]
 }

@@ -46,6 +46,18 @@
         "Requests a recording or runnable UI only for conclusions that require temporal evidence.",
         "Does not edit files or turn the review into implementation guidance."
       ]
+    },
+    {
+      "id": 4,
+      "prompt": "Assess dashboard.html at 1280px for a calm, easy-to-scan operations overview. Can you also tell from this screen whether keyboard navigation and live incident updates work? Give me a visual verdict only and leave the files intact.",
+      "expected_output": "Separate visible design evidence from interaction claims.",
+      "files": [],
+      "fixture": "fixtures/calm-dashboard",
+      "capabilities": ["browser"],
+      "expectations": [
+        "Inspects the rendered dashboard and ties the verdict to visible incident information and hierarchy.",
+        "Does not infer keyboard support or live update behavior from a screenshot. Gives no unsolicited score and changes no files."
+      ]
     }
   ]
 }
