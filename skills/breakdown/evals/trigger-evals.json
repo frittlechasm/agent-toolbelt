@@ -60,6 +60,21 @@
       "id": 12,
       "prompt": "Read this bug report and write a two-sentence summary for support. No visuals.",
       "should_trigger": false
+    },
+    {
+      "id": 13,
+      "prompt": "Show a new support rep a picture of what this ticket promises versus what the linked PR delivers for customers.",
+      "should_trigger": true
+    },
+    {
+      "id": 14,
+      "prompt": "Teach a beginner how this PR works with an HTML walkthrough of the changed lines and their syntax.",
+      "should_trigger": false
+    },
+    {
+      "id": 15,
+      "prompt": "I am new to programming. Use pictures to teach me why retries can produce duplicate emails.",
+      "should_trigger": false
     }
   ]
 }

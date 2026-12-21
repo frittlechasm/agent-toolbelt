@@ -18,8 +18,8 @@ If the user asks to map a specific process and its branches, use `flowchart` whe
   Show the same input before and after. Make any gap between intent and implementation visible.
 - For a ticket or issue, use the description, acceptance criteria, relevant discussion and attachments. No diff is required.
   For bugs, show reported versus expected behavior. For requests, show the proposal and compare with current behavior when known.
-  Distinguish open questions and hypotheses from facts.
-- If both are available, show which requirements the change covers. A status or a linked PR alone does not prove a fix shipped.
+  Separate hypotheses and open questions from facts. Do not infer exclusive permissions or extend them to other actions.
+- Show which requirements the diff covers. Mark coverage outside a partial diff as unknown. Neither ticket status nor a linked PR proves deployment.
 - Label inferred intent and illustrative data. If a source is missing, use what is supported and flag the gap. Never invent a cause, result or source link.
 
 ## Choose the visual
@@ -38,5 +38,5 @@ Honor the requested format. Otherwise choose the simplest visual that explains t
 - Lead the visual with the takeaway. Use short labels next to the evidence. Pair color with text or shape. Redact sensitive data before rendering.
 - Check the rendered result at the intended viewing size. For video, verify playback and inspect the key transitions and final frame.
   Fix clipped labels, ambiguous paths or rushed captions. Check the example and every outcome against the sources.
-- By default, return only the visual and compact links to the supporting diff lines, ticket sections or comments. Use file locations for local evidence.
-  Keep explanations in the visual. Skip production notes and review verdicts unless requested.
+- Return the visual once, followed only by compact source links or file locations. Keep explanations in the visual.
+  Omit verification logs, production notes and review verdicts unless requested.

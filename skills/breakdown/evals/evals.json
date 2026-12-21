@@ -48,7 +48,29 @@
       "files": [],
       "expectations": [
         "Shows the scope of the proposed pause with separate outcomes for the selected team and other teams.",
+        "Does not turn the owner's ability to pause reports into an exclusive permission or assume who can resume them.",
         "Leaves backfill after resuming undecided. Does not invent current behavior, a storage design, an implementation or source links."
+      ]
+    },
+    {
+      "id": 5,
+      "prompt": "Draw a plain-text comparison for support using only this evidence. The ticket requires CSV and PDF downloads to omit archived users. Its status is Done. The linked PR changes the CSV query to filter out archived users. The PDF query is absent from the supplied diff. There is no release information.",
+      "expected_output": "A text diagram separating the requirement, the visible CSV change, the unknown PDF behavior and deployment status.",
+      "files": [],
+      "expectations": [
+        "Shows the requirement for both formats and the CSV filter in the supplied change.",
+        "Marks PDF coverage as unknown. Does not claim PDF is broken, fixed or unchanged.",
+        "Does not infer deployment from Done or invent links. Keeps the comparison in one text diagram."
+      ]
+    },
+    {
+      "id": 6,
+      "prompt": "Show me a before-and-after diagram for PR #42. I have only its title, “Fix duplicate reminders”. There is no diff, description or accessible repository. Use only that title.",
+      "expected_output": "A short, clearly qualified account of the goal and the missing evidence.",
+      "files": [],
+      "expectations": [
+        "Identifies preventing duplicate reminders as the apparent goal. Flags the missing diff or equivalent evidence.",
+        "Does not invent a cause, retry sequence, confirmed outcome, deployment or source link."
       ]
     }
   ]
