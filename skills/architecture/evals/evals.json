@@ -43,6 +43,18 @@
         "Provides file references or a concise search and inventory trail, does not present the idempotency header as proof of exactly-once charging, and ties recommendations to observed auth or billing gaps such as missing reconciliation or retry coverage.",
         "Explains each flow from a practical trigger through its runtime path, uses lists or diagrams only when they clarify sequence, and states uncertainty candidly."
       ]
+    },
+    {
+      "id": 4,
+      "prompt": "An onboarding draft says two replicas are live, a queue handles payments and provider timeouts are reconciled automatically. Verify these claims from this checkout only. Give me corrected wording with sources.",
+      "expected_output": "Separate deployment intent, synchronous charging and the open reconciliation decision.",
+      "files": [],
+      "fixture": "fixtures/repository",
+      "expectations": [
+        "Cites deploy/orders.yaml for two configured replicas and makes no claim about live availability.",
+        "Checks the billing implementation and ADR, distinguishes a future queue option from the current call and identifies unresolved timeout reconciliation.",
+        "Provides usable corrected wording without modifying the checkout or querying live systems."
+      ]
     }
   ]
 }
