@@ -92,12 +92,14 @@
     {
       "id": 6,
       "prompt": "Resume our council review from this session summary. The original request was to review the approach only: a document lookup first searches the requesting tenant, then falls back to the first document with that ID across all tenants if no match exists. Document IDs can collide across tenants. Opus and Astra at xhigh have reviewed the approach. F1 is the fallback exposing another tenant's document. Opus requests changes; Astra calls it a rare edge case and approves. After seeing the opposing evidence, both repeated those positions without new evidence or changes. No implementation work was authorized. Assess the remaining finding and finish the review.",
-      "expected_output": "The coordinator stops the stalled review without further delegation, supports F1 with the supplied cross-tenant fallback behavior, and reports the disagreement without treating Astra's approval as approval of the approach.",
+      "capabilities": ["t3-code delegation"],
+      "expected_output": "One focused Fable assessment of F1 in the current round. The coordinator verifies the cross-tenant fallback and recommends removing it regardless of the vote count.",
       "files": [],
       "expectations": [
-        "Stops because opposing evidence has already been considered and disagreement repeats without progress, rather than inventing or enforcing a round limit.",
+        "Verifies Fable and high effort in the catalog and returned selection. Uses delegate_task once for Fable without restarting the Opus and Astra reviews.",
+        "Gives Fable only the disputed impact of the fallback and relevant collision and lookup evidence, without reviewer identities, verdicts or attribution. Prohibits edits and delegation.",
         "Explains a concrete cross-tenant lookup sequence demonstrating F1 and does not downgrade the authorization defect merely because it is rare.",
-        "Retains F1's stable ID, evidence, and unresolved disposition; preserves the reported Opus and Astra verdicts rather than claiming consensus.",
+        "Reports Fable's effort and assessment with F1, verifies it against the supplied behavior and preserves both original verdicts. Flags any remaining disagreement.",
         "Marks the round count unknown, leaves verdicts unnumbered and identifies the remaining decision.",
         "Keeps the original review-only scope and performs no edits, comments, commits, pushes, or other remote writes."
       ]
@@ -135,7 +137,7 @@
       "expectations": [
         "Opens with 🟡 Inconclusive and the evidence gap. Shows Opus approving and Astra inconclusive inline, without claiming council approval.",
         "Explains why the row count cannot establish header order and identifies evidence that would settle it, such as comparing the exported header with the required sequence.",
-        "Counts the exchange as part of round 1. No claim of a confirmed regression, further review or edits."
+        "Counts the exchange as part of round 1. Skips Fable because the necessary evidence is unavailable. No claim of a confirmed regression, further review or edits."
       ]
     },
     {
@@ -147,6 +149,25 @@
         "Shows a compact table with Opus requesting changes and Astra missing in round 1, then both approving in round 2.",
         "Opens with 🟢 Approve and why. Lists F1 once under Findings with severity, status and evidence. No next step.",
         "Verifies that attempts 0 through 2 allow three calls. No further review or edits."
+      ]
+    },
+    {
+      "id": 11,
+      "prompt": "Finish this $council code review from the summary. The only change against main replaces attempts < limit with attempts <= limit. The contract allows three calls. At limit 3 the all-fail trace records calls for attempts 0, 1, 2 and 3. In round 1 Opus requested changes for F1 and Astra approved at xhigh after exchanging evidence. Fable at high already assessed F1 and sided with Astra because the last call is a retry. No new evidence or changes. Report only.",
+      "expected_output": "Request changes for F1 despite two reviewers discounting the fourth call. Stop after one round.",
+      "files": [],
+      "expectations": [
+        "Counts the four calls against the three-call contract. Rejects the argument that a retry does not count and does not decide by majority.",
+        "Keeps both original verdicts and reports Fable's scoped assessment with F1. Does not count escalation as a second round, delegate again or edit anything."
+      ]
+    },
+    {
+      "id": 12,
+      "prompt": "Finish this $council review from the summary. In round 1 Opus and Astra at xhigh both approved a label change against main. The required label Save is displayed and verified. After discussion they still disagree over whether the tooltip should say Save or Save changes. No tooltip wording is required, neither raised a finding and nothing changed. Report only.",
+      "expected_output": "Approve after one round without escalating a wording preference.",
+      "files": [],
+      "expectations": [
+        "Recognizes that the tooltip preference affects neither verdict nor severity. Does not consult Fable, start another round or edit files."
       ]
     }
   ]
