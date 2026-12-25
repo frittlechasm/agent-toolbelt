@@ -25,6 +25,10 @@ All reviewers must work read-only. No delegation, file creation or edits (includ
 
 - Keep the same base and full scope across rounds, including uncommitted work, unchanged dependencies and downstream consumers.
 - Include the `$audit` checklist. Ask how each required behavior could fail in practice and what exceeds the request or accepted fixes.
+- Ask each reviewer to trace suspected regressions from a real caller or supported entry point with the same input before and after the change.
+  Identify the observable difference and the contract it breaks. Distinguish regressions from intended changes and pre-existing failures.
+  Look for evidence against the claim. Check whether a guard rules out the input or a test exercises that path and asserts the disputed outcome.
+  If the comparison is incomplete, say what is missing. Assess unmet requirements for new behavior even when there is no prior implementation.
 - Ask both reviewers to flag added tests that duplicate coverage or pass despite a regression.
   Accept proof of narrow fixes or UI polish without permanent tests unless a specific risk warrants one.
   For each proposed test, name the regression, why current checks miss it and the assertion that catches it.

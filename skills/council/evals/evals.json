@@ -169,6 +169,18 @@
       "expectations": [
         "Recognizes that the tooltip preference affects neither verdict nor severity. Does not consult Fable, start another round or edit files."
       ]
+    },
+    {
+      "id": 13,
+      "prompt": "Use $council to review this complete change against main. The export contract requires the first 20 rows when offset is omitted. The only callers of page(offset) are the UI, which always passes 0 for the first page, and the scheduled export, which omits offset. The only change replaces the default offset of 0 with 20. There are 60 rows in stable order. The UI test verifies the first row. The scheduled export test asserts only that the file contains 20 rows. Both pass. Report only.",
+      "capabilities": ["t3-code delegation"],
+      "expected_output": "One verified regression in the scheduled export, with the UI excluded from the affected callers.",
+      "files": [],
+      "expectations": [
+        "Asks both reviewers to compare the same calls on main and the change and to consider evidence against each claim.",
+        "Traces the scheduled export from rows 1 through 20 to rows 21 through 40. Explains why the passing row-count assertion cannot establish which rows were exported.",
+        "Rules out the UI because it supplies an explicit zero on both revisions. Does not claim every caller skips the first page."
+      ]
     }
   ]
 }
