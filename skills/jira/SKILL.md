@@ -33,6 +33,7 @@ python3 <skill-dir>/scripts/jira-write --help
 - Read current content first; preserve unrelated text, media, visibility, and later edits.
 - If a ticket description is wrong, propose a correction to the description itself.
 - Get field, account, and transition IDs from Jira metadata. Ask about missing required values or ambiguous matches before applying.
+- Set a fix version only when asked. Check the changelog first; if someone removed one earlier, ask instead of adding it back.
 - Reconcile stale timestamps with current content; never copy a new timestamp blindly.
 - After an error, timeout, or exit 3, inspect Jira before retrying or making further changes.
 - Report the issue link and actual outcome; a preview is not a completed change.
