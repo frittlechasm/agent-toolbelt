@@ -14,6 +14,7 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 import collect_history as collector
 import summarize_history as summary
+import t3_evidence
 
 
 CACHE = Path.home() / ".cache/agent-artifacts"
@@ -81,6 +82,17 @@ def run(args, parser):
     if args.no_local and not args.ssh_host:
         parser.error("--no-local needs an SSH host")
     args.ssh_host = list(dict.fromkeys(args.ssh_host))
+    hosts = {}
+    if args.t3 or args.t3_usage:
+        if not since or not until:
+            parser.error("T3 evidence requires --previous-month or both --since and --until")
+        local = args.machine or socket.gethostname().split(".")[0]
+        if not args.no_local and local in args.ssh_host:
+            parser.error("T3 evidence requires distinct machine labels")
+        if not args.no_local:
+            hosts[local] = t3_evidence.snapshot(since, until, args.t3_usage)
+        for host in args.ssh_host:
+            hosts[host] = t3_evidence.remote(host, since, until, args.t3_usage)
     expected = expected_sources(args)
     log = io.StringIO()
     with redirect_stderr(log):
@@ -94,7 +106,7 @@ def run(args, parser):
         (folder / "collection.log").write_text(diagnostics)
         with (folder / "history.jsonl").open("w") as evidence:
             result = summary.summarize(records, include=args.include_session, exclude=args.exclude_session,
-                                       last=args.last, diagnostics=diagnostics, evidence=evidence)
+                                       last=args.last, diagnostics=diagnostics, evidence=evidence, t3=hosts)
         coverage = result["coverage"]
         for root in coverage["roots"]:
             pair = root["machine"], root["agent"]
@@ -102,6 +114,16 @@ def run(args, parser):
             expected.discard((*pair, None))
         if expected:
             coverage.update(status="partial", missing_sources=sorted(expected))
+        gaps = []
+        for host, data in hosts.items():
+            if data.get("status") == "unavailable":
+                gaps.append(host)
+                continue
+            for part, details in data.items():
+                if details.get("status") == "unavailable":
+                    gaps.append(f"{host}/{part}")
+        if gaps:
+            coverage.update(status="partial", t3_unavailable=gaps)
         result.update(workspace=str(folder), collected_records=len(records))
         (folder / "summary.json").write_text(json.dumps(result, ensure_ascii=False))
     except BaseException:
@@ -123,6 +145,8 @@ def main():
     collector.add_collection_arguments(start)
     start.set_defaults(recent_days=None)
     start.add_argument("--previous-month", metavar="TIMEZONE")
+    start.add_argument("--t3", action="store_true", help="include T3 message origins and retained workflow runs")
+    start.add_argument("--t3-usage", action="store_true", help="include --t3 and reconcile complete UTC days via t3 usage tokens")
     start.add_argument("--all-time", action="store_true")
     start.add_argument("--last", type=summary.positive, help="last N tasks, across all history unless a window is set")
     start.add_argument("--include-session", action="append", default=[])

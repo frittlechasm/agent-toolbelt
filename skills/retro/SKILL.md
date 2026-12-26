@@ -29,6 +29,20 @@ Run `python3 <skill-dir>/scripts/audit.py run --exclude-session <active-thread-i
   Vendor totals differ, cache and reasoning fields overlap, and Claude subagents are excluded.
 - After review run `python3 <skill-dir>/scripts/audit.py cleanup <workspace>`. Keep deliverables elsewhere.
 
+## T3 Code retros
+
+For T3 automation audits with explicit bounds or a previous month, add `--t3`. For monthly usage reconciliation use `--t3-usage` instead.
+Both options collect on each selected host. History-only audits need neither.
+
+- Check `summary.json` under `t3` per machine. Report matched, ambiguous and unmatched eligible messages and any unavailable sources.
+  A unique session, matching prompt and nearby timestamp link a normalized message to its T3 metadata. Missing matches retain the original classification.
+  Check the scheduled task and sender fields alongside origin. A channel alone cannot establish who authorized an action.
+- Report retained workflow starts by status, including skipped, stopped and paused runs. Check failed steps, retries and agent steps.
+  A skip is distinct from a missed trigger. Count attempts separately from completed work. Run status reflects collection time.
+- Compare selected usage with `t3 usage tokens` only over whole UTC days inside the requested interval. Preserve the full local-time history totals.
+  Report provider differences, pending access, filters and data gaps. CLI scope can include excluded sessions and other projects.
+  Never add these counts to history totals, allocate them to jobs, or treat unavailable values as zero.
+
 ## Assess evidence
 
 - Classify each issue as a model error, navigation or doc gap, user refinement, tool failure, or permission gate.

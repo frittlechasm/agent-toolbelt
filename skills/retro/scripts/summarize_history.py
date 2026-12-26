@@ -10,6 +10,7 @@ import re
 import sys
 
 import collect_history as collector
+import t3_evidence
 
 
 def event_time(value):
@@ -102,7 +103,7 @@ def manifest(key, rows):
             "sessions": listed}
 
 
-def summarize(records, *, last=None, include=(), exclude=(), diagnostics=None, evidence=None):
+def summarize(records, *, last=None, include=(), exclude=(), diagnostics=None, evidence=None, t3=None):
     # Normalized usage and message IDs are separate. Content fingerprints never discard records here.
     records = collector.deduplicate_message_records(records)
     records = collector.deduplicate_usage_records(records)
@@ -133,6 +134,8 @@ def summarize(records, *, last=None, include=(), exclude=(), diagnostics=None, e
     ranked.sort(key=lambda pair: (-last_interaction(pair[1]).timestamp(), pair[0]))
     selected = ranked if last is None else ranked[:last]
     selected_rows = [row for _, rows in selected for row in rows]
+    if t3:
+        t3_evidence.supplement(selected_rows, t3)
     if evidence is not None:
         for row in selected_rows:
             print(json.dumps(row, ensure_ascii=False), file=evidence)
@@ -142,6 +145,7 @@ def summarize(records, *, last=None, include=(), exclude=(), diagnostics=None, e
     origins = Counter(row.get("message_origin") or "unknown" for row in selected_rows
                       if row["record_type"] == "message" and row.get("role") == "user")
     return {
+        **({"t3": t3} if t3 else {}),
         "coverage": coverage(diagnostics),
         "selection": {"order": "parsed non-injected message time, descending; ID breaks ties",
                       "requested_tasks": last, "selected_tasks": len(selected),
