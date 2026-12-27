@@ -39,13 +39,18 @@ Do not sync unfinished changes to remote hosts or ChatGPT ZIPs.
 
 | Command | What it does |
 | --- | --- |
-| `./scripts/check` | Validates skills and evals, then runs Python unit tests. |
+| `./scripts/check` | Validates skills and evals, then runs every Python unit test. Releases run this. |
+| `./scripts/check --suite fast` | Same validation, without the eval simulator tests. Use it while working. |
+| `./scripts/check --suite evals` | Same validation, with only the eval simulator tests. |
 | `./scripts/eval triggers [skill ...]` | Prepares trigger evals for the calling agent. |
 | `./scripts/eval workflows [skill ...]` | Prepares workflow evals and isolated workspaces. |
 | `./scripts/eval portfolio` | Prepares full-catalog routing checks and offline multi-skill workflows. |
 | `./scripts/eval portfolio --score run.json` | Scores a recorded run against the current portfolio. |
 | `./scripts/sync-skills check [--host <host>] [--skill <name>]` | Reports missing, changed, mislinked, or stale installs. |
 | `./scripts/sync-skills apply [--host <host>] [--skill <name>]` | Installs skills for the selected machine and removes stale installs. |
+
+Tests for a skill's own scripts go in `skills/<name>/tests/`. Tests that only check an offline eval simulator go in `skills/<name>/evals/tests/`.
+Run the full check before a release, and after changing eval fixtures or `scripts/evals/`.
 
 `scripts/eval` prepares cases but does not invoke a model. Follow its JSON manifest to run subjects, record results, and clean up workspaces.
 

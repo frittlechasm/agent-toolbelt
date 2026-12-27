@@ -3,9 +3,10 @@
 
 from __future__ import annotations
 
+import argparse
 from pathlib import Path
 
-from checks.run_unit_tests import run_unit_tests
+from checks.run_unit_tests import SUITES, run_unit_tests
 from checks.validate_evals import validate_evals
 from checks.validate_skills import validate_skills
 from evals.portfolio import build_portfolio
@@ -16,6 +17,13 @@ SKILLS_ROOT = REPO_ROOT / "skills"
 
 
 def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--suite", choices=SUITES, default="full",
+        help="unit tests to run: fast skips eval simulator tests, evals runs only those (default: full)",
+    )
+    suite = parser.parse_args().suite
+
     skills, skill_errors = validate_skills(REPO_ROOT, SKILLS_ROOT)
     eval_errors, stats = validate_evals(REPO_ROOT, skills)
     errors = skill_errors + eval_errors
@@ -46,8 +54,8 @@ def main() -> int:
         print(f"INFO workflow cases with fixtures: {stats['fixture_cases']}")
     print("INFO model-dependent cases are not executed by this check")
 
-    print("\n==> Unit tests")
-    tests_ok, tests_run, directories = run_unit_tests(REPO_ROOT)
+    print(f"\n==> Unit tests ({suite})")
+    tests_ok, tests_run, directories = run_unit_tests(REPO_ROOT, suite)
     if tests_ok:
         print(f"OK {tests_run} tests from {directories} directories")
 

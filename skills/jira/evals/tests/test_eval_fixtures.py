@@ -1,3 +1,5 @@
+"""Check the offline Jira simulator used by workflow evals. The real scripts are tested in skills/jira/tests."""
+
 from __future__ import annotations
 
 import json
@@ -8,7 +10,7 @@ import unittest
 from pathlib import Path
 
 
-REPO_ROOT = Path(__file__).resolve().parents[3]
+REPO_ROOT = Path(__file__).resolve().parents[4]
 sys.path.insert(0, str(REPO_ROOT / "scripts"))
 
 from evals.workflows import build_workflow_manifest  # noqa: E402
