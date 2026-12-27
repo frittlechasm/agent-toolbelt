@@ -66,7 +66,11 @@ Shared local installs use `~/.agents/skills/` for Codex and [Antigravity App 2.3
 with symlinks in `~/.claude/skills/` for Claude Code.
 On macOS, local machine selection uses `LocalHostName` when available so DHCP or VPN hostnames do not change the skills selected.
 Remote copies need syncing after source edits. Run `check` for the target host before `apply`; `apply` verifies the installs.
+SSH transfers and checks batch skills by install directory. A changed batch is checked individually to identify the affected skills.
+An apply locks this checkout from selection through verification and pruning. Separate checkouts do not share this lock.
 
+- Use real directories for skill sources. Link repair stops if replacing a directory would discard machine-local `.env` files.
+- Failed verification stops `apply` before pruning. Fix the reported problem and rerun the same command.
 - Pruning removes installs of skills this checkout ships or once shipped at paths no longer selected by metadata.
   It preserves unknown entries and `npx skills` installs tracked in `~/.agents/.skill-lock.json`.
 - Stale copies holding a machine-local `.env` file are reported as `KEPT`; remove them by hand.

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import contextlib
+import fcntl
 import io
 import os
 import runpy
@@ -315,6 +316,113 @@ class ChatGPTExportTest(unittest.TestCase):
             ["sh", "-s"], input=script.encode(), env={**os.environ, "HOME": str(self.home)},
             stdout=subprocess.PIPE, stderr=subprocess.PIPE, check=False,
         )
+
+    def test_symlinked_source_directory_stops_install(self) -> None:
+        skill = self.make_skill("linked")
+        outside = self.root / "outside"
+        skill.rename(outside)
+        skill.symlink_to(outside)
+        with self.assertRaisesRegex(SystemExit, "symlink"):
+            self.run_main("apply")
+        self.assertFalse((self.home / ".agents/skills/linked").is_symlink())
+
+    def test_apply_holds_exclusive_lock_from_selection_through_pruning(self) -> None:
+        self.make_skill("shared")
+        contender = os.open(self.repo, os.O_RDONLY)
+        self.addCleanup(os.close, contender)
+        phases = []
+
+        def check_lock(function):
+            def checked(*args, **kwargs):
+                with self.assertRaises(BlockingIOError):
+                    fcntl.flock(contender, fcntl.LOCK_SH | fcntl.LOCK_NB)
+                phases.append(function.__name__)
+                return function(*args, **kwargs)
+            return checked
+
+        hooks = {name: check_lock(SYNC[name]) for name in ("skills_for", "prune_local")}
+        with patch.dict(SYNC["main"].__globals__, hooks):
+            self.assertEqual(self.run_main("apply")[0], 0)
+        self.assertEqual(phases, ["skills_for", "prune_local"])
+        fcntl.flock(contender, fcntl.LOCK_EX | fcntl.LOCK_NB)
+
+    def test_link_repair_preserves_local_and_remote_credentials(self) -> None:
+        skill = self.make_skill("shared")
+        link = self.home / ".claude/skills/shared"
+        env = link / "nested/.env.local"
+        env.parent.mkdir(parents=True)
+        env.write_text("fixture")
+        with self.assertRaisesRegex(SystemExit, "shared.*[.]env"):
+            self.run_main("apply")
+        self.assertEqual(env.read_text(), "fixture")
+        with patch.dict(SYNC["main"].__globals__, {"run_ssh": self.local_ssh}):
+            with self.assertRaisesRegex(SystemExit, "shared.*[.]env"):
+                SYNC["update_remote_links"]("workstation", [(skill, {"all"})])
+            self.assertEqual(env.read_text(), "fixture")
+            env.rename(env.with_name(".env.example"))
+            SYNC["update_remote_links"]("workstation", [(skill, {"all"})])
+        self.assertTrue(link.is_symlink())
+
+    def test_failed_verification_leaves_stale_installs_in_place(self) -> None:
+        self.make_stale_installs()
+        stale = self.home / ".codex/skills/other-machine"
+        with patch.dict(SYNC["main"].__globals__, {"check_local": lambda selected: False}):
+            self.assertEqual(self.run_main("apply")[0], 1)
+        self.assertTrue(stale.exists())
+        with patch.dict(SYNC["main"].__globals__, {
+            "run_ssh": self.local_ssh, "require_remote_rsync": lambda host: None,
+            "apply_remote": lambda host, selected: None, "check_remote": lambda host, selected: False,
+        }):
+            self.assertEqual(self.run_main("apply", "--host", "workstation")[0], 1)
+        self.assertTrue(stale.exists())
+
+    @unittest.skipUnless(shutil.which("rsync"), "rsync is required")
+    def test_real_rsync_batches_by_root_and_limits_deletion_to_selected_skills(self) -> None:
+        self.make_skill("shared")
+        self.make_skill("group/second", private=True)
+        self.make_skill("solo", agents="codex")
+        shared = self.home / ".agents/skills/shared"
+        shared.mkdir(parents=True)
+        (shared / "obsolete").touch()
+        (shared / ".env").write_text("keep")
+        vendor = shared.parent / "vendor"
+        vendor.mkdir()
+        (vendor / "file").touch()
+
+        # Let rsync start a real receiver under the fixture home instead of using the network.
+        ssh = self.root / "ssh"
+        ssh.write_text(
+            '#!/bin/sh\nset -eu\nwhile [ "$1" != workstation ]; do shift; done\nshift\n'
+            'cd "$FIXTURE_HOME"\necho "$@" >> calls\nexec "$@"\n'
+        )
+        ssh.chmod(0o755)
+        env = {"PATH": f"{self.root}{os.pathsep}{os.environ['PATH']}", "FIXTURE_HOME": str(self.home)}
+        calls = self.home / "calls"
+        with patch.dict(os.environ, env), patch.dict(SYNC["main"].__globals__, {"run_ssh": self.local_ssh}):
+            remote = ("--host", "workstation")
+            self.assertEqual(self.run_main("apply", *remote)[0], 0)
+            # One preflight, two copies and two verification calls.
+            self.assertEqual(len(calls.read_text().splitlines()), 5)
+            self.assertFalse((shared / "obsolete").exists())
+            self.assertEqual((shared / ".env").read_text(), "keep")
+            self.assertTrue((vendor / "file").exists())
+            self.assertTrue((self.home / ".codex/skills/solo/SKILL.md").is_file())
+            second = shared.parent / "second/SKILL.md"
+            self.assertTrue(second.is_file())
+            self.assertTrue((self.home / ".claude/skills/second").is_symlink())
+            calls.write_text("")
+            self.assertEqual(self.run_main("check", *remote)[0], 0)
+            self.assertEqual(len(calls.read_text().splitlines()), 2)
+
+            second.write_text("drift")
+            code, output = self.run_main("check", *remote)
+            self.assertEqual(code, 1)
+            self.assertIn("DRIFT   second", output)
+            self.assertNotIn("DRIFT   shared", output)
+            self.assertEqual(self.run_main("apply", *remote, "--skill", "shared")[0], 0)
+            self.assertEqual(second.read_text(), "drift")
+            self.assertEqual(self.run_main("apply", *remote)[0], 0)
+            self.assertEqual(self.run_main("check", *remote)[0], 0)
 
     def prune_remote(self, apply: bool) -> tuple[bool, str]:
         selected = SYNC["skills_for"]("laptop")
