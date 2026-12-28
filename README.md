@@ -61,19 +61,26 @@ Keep private cases in the private checkout. The portfolio manifest describes the
 Scoring exits 1 for mismatches, failures or skips and 2 for incomplete, stale or invalid input.
 
 A folder without its own `SKILL.md` groups related skills one level deep; grouped skills keep their own names when installed or exported.
-Local installs link to this checkout; SSH installs use `rsync` (required on both machines) and preserve machine-local `.env` files.
+Local installs link to this checkout; SSH installs use `rsync` (required on both machines) and preserve machine-local credentials.
 Shared local installs use `~/.agents/skills/` for Codex and [Antigravity App 2.36.0+ and CLI 1.5.16+][antigravity-changelog],
 with symlinks in `~/.claude/skills/` for Claude Code.
 On macOS, local machine selection uses `LocalHostName` when available so DHCP or VPN hostnames do not change the skills selected.
 Remote copies need syncing after source edits. Run `check` for the target host before `apply`; `apply` verifies the installs.
 SSH transfers and checks batch skills by install directory. A changed batch is checked individually to identify the affected skills.
 An apply locks this checkout from selection through verification and pruning. Separate checkouts do not share this lock.
+If another sync holds the lock for 60 seconds, the waiting command exits. Check the running sync before retrying.
+SSH allows 10 seconds to connect and sends keepalives after 15 seconds of silence, disconnecting after two missed replies.
+Rsync stops after 60 seconds without I/O. Rerun a failed apply to finish any remaining work.
 
-- Use real directories for skill sources. Link repair stops if replacing a directory would discard machine-local `.env` files.
+- Sync skips `.env`, `.env.*` and `logins.txt` by default. Templates such as `.env.example` and `logins.txt.example` travel with skills.
+- A private skill can set `metadata.logins-host` to one SSH alias to copy its top-level `logins.txt` to that host.
+  The source must be a regular owner-only file. The destination must be untracked and ignored by Git.
+  A missing source leaves the installed copy intact. ZIP exports always exclude login files.
+- Use real directories for skill sources. Link repair stops if replacing a directory would discard machine-local credentials.
 - Failed verification stops `apply` before pruning. Fix the reported problem and rerun the same command.
 - Pruning removes installs of skills this checkout ships or once shipped at paths no longer selected by metadata.
   It preserves unknown entries and `npx skills` installs tracked in `~/.agents/.skill-lock.json`.
-- Stale copies holding a machine-local `.env` file are reported as `KEPT`; remove them by hand.
+- Stale copies holding machine-local credentials are reported as `KEPT`. Remove them by hand.
 - `--skill <name>` limits a run to the named skills and skips pruning.
 
 ### ChatGPT export
@@ -85,7 +92,7 @@ Export one ZIP per selected skill, then upload them using the [ChatGPT skill upl
 ```
 
 - Use `check --target chatgpt` to compare local ZIPs with source. Neither command uploads or checks installed ChatGPT skills.
-- ZIPs exclude `.env` and `.env.*` (except `.env.example`), caches, and Git internals. Symlinks are rejected.
+- ZIPs exclude `logins.txt`, `.env`, `.env.*` (except `.env.example`), caches, and Git internals. Symlinks are rejected.
 - Unselected ZIPs are kept. Use an empty `--output-dir` for a fresh export after changing metadata.
 
 [chatgpt-upload]: https://help.openai.com/en/articles/20001066-skills-in-chatgpt

@@ -83,13 +83,13 @@ class ChatGPTExportTest(unittest.TestCase):
     def test_bundle_keeps_support_files_and_excludes_machine_local_files(self) -> None:
         skill = self.make_skill("portable")
         for relative in (
-            ".env", ".env.local", ".DS_Store", ".git/config", "scripts/helper.pyc",
+            ".env", ".env.local", "logins.txt", ".DS_Store", ".git/config", "scripts/helper.pyc",
             "scripts/__pycache__/helper.pyc", "scripts/.env.secret", "references/.DS_Store",
         ):
             path = skill / relative
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text("machine-local fixture\n")
-        for relative in (".env.example", "references/guide.md", "assets/template.txt", "scripts/helper.py"):
+        for relative in (".env.example", "logins.txt.example", "references/guide.md", "assets/template.txt", "scripts/helper.py"):
             path = skill / relative
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text("bundled fixture\n")
@@ -100,7 +100,7 @@ class ChatGPTExportTest(unittest.TestCase):
 
         with zipfile.ZipFile(self.output / "portable.zip") as archive:
             self.assertEqual(set(archive.namelist()), {
-                "portable/SKILL.md", "portable/.env.example", "portable/references/guide.md",
+                "portable/SKILL.md", "portable/.env.example", "portable/logins.txt.example", "portable/references/guide.md",
                 "portable/assets/template.txt", "portable/scripts/helper.py",
             })
             self.assertEqual(archive.read("portable/SKILL.md"), (skill / "SKILL.md").read_bytes())
@@ -346,6 +346,20 @@ class ChatGPTExportTest(unittest.TestCase):
         self.assertEqual(phases, ["skills_for", "prune_local"])
         fcntl.flock(contender, fcntl.LOCK_EX | fcntl.LOCK_NB)
 
+    def test_busy_checkout_times_out_before_install_and_accepts_retry(self) -> None:
+        self.make_skill("shared")
+        holder = os.open(self.repo, os.O_RDONLY)
+        self.addCleanup(os.close, holder)
+        fcntl.flock(holder, fcntl.LOCK_EX)
+        stderr = io.StringIO()
+        with contextlib.redirect_stderr(stderr), patch("time.monotonic", side_effect=[0, 1, 61]), patch("time.sleep"):
+            with self.assertRaisesRegex(SystemExit, "lock timed out"):
+                self.run_main("apply")
+        self.assertEqual(stderr.getvalue().count("Waiting"), 1)
+        self.assertFalse(self.home.exists())
+        fcntl.flock(holder, fcntl.LOCK_UN)
+        self.assertEqual(self.run_main("apply")[0], 0)
+
     def test_link_repair_preserves_local_and_remote_credentials(self) -> None:
         skill = self.make_skill("shared")
         link = self.home / ".claude/skills/shared"
@@ -360,6 +374,14 @@ class ChatGPTExportTest(unittest.TestCase):
                 SYNC["update_remote_links"]("workstation", [(skill, {"all"})])
             self.assertEqual(env.read_text(), "fixture")
             env.rename(env.with_name(".env.example"))
+            logins = link / "logins.txt"
+            logins.write_text("local fixture")
+            with self.assertRaisesRegex(SystemExit, "shared.*logins"):
+                SYNC["update_remote_links"]("workstation", [(skill, {"all"})])
+            with self.assertRaisesRegex(SystemExit, "shared.*logins"):
+                self.run_main("apply")
+            self.assertEqual(logins.read_text(), "local fixture")
+            logins.rename(link / "logins.txt.example")
             SYNC["update_remote_links"]("workstation", [(skill, {"all"})])
         self.assertTrue(link.is_symlink())
 
@@ -376,6 +398,134 @@ class ChatGPTExportTest(unittest.TestCase):
             self.assertEqual(self.run_main("apply", "--host", "workstation")[0], 1)
         self.assertTrue(stale.exists())
 
+    def test_inconsistent_batch_does_not_report_clean(self) -> None:
+        skills = [self.make_skill("first"), self.make_skill("second")]
+        with patch.dict(SYNC["main"].__globals__, {"rsync_skills": lambda batch, *args, **kw: len(batch) > 1}):
+            with self.assertRaisesRegex(SystemExit, "inconsistent rsync checks"):
+                SYNC["changed_skills"]("workstation", ".agents/skills", skills)
+
+    @contextlib.contextmanager
+    def local_rsync(self):
+        # Let rsync start a real receiver under the fixture home instead of using the network.
+        ssh = self.root / "ssh"
+        ssh.write_text(
+            '#!/bin/sh\nset -eu\nwhile [ "$1" != workstation ]; do shift; done\nshift\n'
+            'cd "$FIXTURE_HOME"\necho "$@" >> calls\n[ ! -f fail-rsync ] || exit 12\nexec "$@"\n'
+        )
+        ssh.chmod(0o755)
+        env = {"PATH": f"{self.root}{os.pathsep}{os.environ['PATH']}", "FIXTURE_HOME": str(self.home)}
+        with patch.dict(os.environ, env), patch.dict(SYNC["main"].__globals__, {"run_ssh": self.local_ssh}):
+            yield self.home / "calls"
+
+    @unittest.skipUnless(shutil.which("rsync"), "rsync is required")
+    def test_private_logins_sync_only_to_the_designated_ignored_destination(self) -> None:
+        skill = self.make_skill("example", private=True)
+        manifest = skill / "SKILL.md"
+        original = manifest.read_text()
+        manifest.write_text(original.replace("metadata:\n", "metadata:\n  logins-host: workstation\n"))
+        login = skill / "logins.txt"
+        login.write_text("source fixture")
+        login.chmod(0o600)
+        (skill / ".env").touch()
+        (skill / "nested").mkdir()
+        (skill / "nested/logins.txt").touch()
+        (self.make_skill("other", private=True) / "logins.txt").touch()
+        dest = self.home / ".agents/skills/example/logins.txt"
+        dest.parent.mkdir(parents=True)
+        subprocess.run(["git", "init", "-q", str(self.home)], check=True)
+        remote = ("--host", "workstation")
+
+        with self.local_rsync():
+            with self.assertRaisesRegex(SystemExit, "ignored"):
+                self.run_main("apply", *remote)
+            self.assertFalse(dest.exists())
+            dest.write_text("previous fixture")
+            subprocess.run(["git", "add", "--", str(dest)], cwd=self.home, check=True)
+            (self.home / ".gitignore").write_text("**/example/logins.txt\n")
+            with self.assertRaisesRegex(SystemExit, "ignored"):
+                self.run_main("apply", *remote)
+            self.assertEqual(dest.read_text(), "previous fixture")
+            subprocess.run(["git", "rm", "-q", "--cached", "--", str(dest)], cwd=self.home, check=True)
+            login.chmod(0o644)
+            with self.assertRaisesRegex(SystemExit, "owner-only"):
+                self.run_main("apply", *remote)
+            login.chmod(0o600)
+            self.assertEqual(self.run_main("apply", *remote)[0], 0)
+            self.assertEqual(dest.read_text(), "source fixture")
+            self.assertEqual(stat.S_IMODE(dest.stat().st_mode), 0o600)
+            self.assertFalse((dest.parent / ".env").exists())
+            self.assertFalse((dest.parent / "nested/logins.txt").exists())
+            self.assertFalse((self.home / ".agents/skills/other/logins.txt").exists())
+
+            login.write_text("new fixture")
+            self.assertIn("DRIFT   example", self.run_main("check", *remote)[1])
+            self.assertEqual(self.run_main("apply", *remote, "--skill", "example")[0], 0)
+            self.assertEqual(dest.read_text(), "new fixture")
+            login.unlink()
+            self.assertEqual(self.run_main("apply", *remote)[0], 0)
+            self.assertEqual(dest.read_text(), "new fixture")
+            login.write_text("different host")
+            login.chmod(0o600)
+            manifest.write_text(manifest.read_text().replace("logins-host: workstation", "logins-host: laptop"))
+            self.assertEqual(self.run_main("apply", *remote)[0], 0)
+            self.assertEqual(dest.read_text(), "new fixture")
+
+    @unittest.skipUnless(shutil.which("rsync"), "rsync is required")
+    def test_failed_probe_keeps_shared_link_until_claude_only_retry(self) -> None:
+        self.make_skill("shared", agents="claude")
+        original = self.home / ".agents/skills/shared"
+        original.mkdir(parents=True)
+        (original / "SKILL.md").write_text("previous install")
+        link = self.home / ".claude/skills/shared"
+        link.parent.mkdir(parents=True)
+        link.symlink_to("../../.agents/skills/shared")
+        options = ("--host", "workstation", "--skill", "shared")
+        failure = self.home / "fail-rsync"
+        failure.touch()
+        with self.local_rsync() as calls:
+            with self.assertRaisesRegex(SystemExit, "rsync failed"):
+                self.run_main("apply", *options)
+            self.assertTrue(link.is_symlink())
+            self.assertEqual((link / "SKILL.md").read_text(), "previous install")
+            failure.unlink()
+            calls.write_text("")
+            self.assertEqual(self.run_main("apply", *options)[0], 0)
+            self.assertEqual(len(calls.read_text().splitlines()), 3)  # probe, copy, verification
+        self.assertFalse(link.is_symlink())
+        self.assertEqual((original / "SKILL.md").read_text(), "previous install")
+
+    @unittest.skipUnless(shutil.which("rsync"), "rsync is required")
+    def test_second_copy_failure_preserves_working_link_and_skips_pruning(self) -> None:
+        self.make_skill("first", agents="codex")
+        self.make_skill("shared", agents="claude")
+        self.make_skill("retired", machines="elsewhere")
+        shared = self.home / ".agents/skills/shared"
+        shared.mkdir(parents=True)
+        (shared / "SKILL.md").write_text("existing skill")
+        link = self.home / ".claude/skills/shared"
+        link.parent.mkdir(parents=True)
+        link.symlink_to("../../.agents/skills/shared")
+        stale = shared.parent / "retired"
+        stale.mkdir()
+        failure = self.home / "fail-rsync"
+
+        def fail_second_copy(batch, host, root, dry_run):
+            if root == ".claude/skills" and not dry_run:
+                failure.touch()
+            return SYNC["rsync_skills"](batch, host, root, dry_run)
+
+        with self.local_rsync():
+            with patch.dict(SYNC["main"].__globals__, {"rsync_skills": fail_second_copy}):
+                with self.assertRaisesRegex(SystemExit, "rsync failed"):
+                    self.run_main("apply", "--host", "workstation")
+            self.assertTrue((self.home / ".codex/skills/first/SKILL.md").exists())
+            self.assertTrue(link.is_symlink())
+            self.assertTrue(stale.exists())
+            failure.unlink()
+            self.assertEqual(self.run_main("apply", "--host", "workstation")[0], 0)
+            self.assertFalse(link.is_symlink())
+            self.assertFalse(stale.exists())
+
     @unittest.skipUnless(shutil.which("rsync"), "rsync is required")
     def test_real_rsync_batches_by_root_and_limits_deletion_to_selected_skills(self) -> None:
         self.make_skill("shared")
@@ -389,16 +539,7 @@ class ChatGPTExportTest(unittest.TestCase):
         vendor.mkdir()
         (vendor / "file").touch()
 
-        # Let rsync start a real receiver under the fixture home instead of using the network.
-        ssh = self.root / "ssh"
-        ssh.write_text(
-            '#!/bin/sh\nset -eu\nwhile [ "$1" != workstation ]; do shift; done\nshift\n'
-            'cd "$FIXTURE_HOME"\necho "$@" >> calls\nexec "$@"\n'
-        )
-        ssh.chmod(0o755)
-        env = {"PATH": f"{self.root}{os.pathsep}{os.environ['PATH']}", "FIXTURE_HOME": str(self.home)}
-        calls = self.home / "calls"
-        with patch.dict(os.environ, env), patch.dict(SYNC["main"].__globals__, {"run_ssh": self.local_ssh}):
+        with self.local_rsync() as calls:
             remote = ("--host", "workstation")
             self.assertEqual(self.run_main("apply", *remote)[0], 0)
             # One preflight, two copies and two verification calls.
@@ -419,6 +560,11 @@ class ChatGPTExportTest(unittest.TestCase):
             self.assertEqual(code, 1)
             self.assertIn("DRIFT   second", output)
             self.assertNotIn("DRIFT   shared", output)
+            (shared / "SKILL.md").write_text("also changed")
+            code, output = self.run_main("check", *remote)
+            self.assertEqual(code, 1)
+            self.assertIn("DRIFT   second", output)
+            self.assertIn("DRIFT   shared", output)
             self.assertEqual(self.run_main("apply", *remote, "--skill", "shared")[0], 0)
             self.assertEqual(second.read_text(), "drift")
             self.assertEqual(self.run_main("apply", *remote)[0], 0)
@@ -469,6 +615,14 @@ class ChatGPTExportTest(unittest.TestCase):
         self.assertTrue((self.home / ".agents/skills/vendor-collision").exists())
         self.assertTrue((self.home / ".codex/skills/other-machine").exists())
 
+    def test_stale_login_files_survive_pruning(self) -> None:
+        self.make_stale_installs()
+        logins = self.home / ".codex/skills/other-machine/logins.txt"
+        logins.write_text("local fixture")
+        self.assertFalse(self.prune_remote(apply=True)[0])
+        self.assertEqual(self.run_main("apply")[0], 1)
+        self.assertEqual(logins.read_text(), "local fixture")
+
     def test_unreadable_local_copy_stops_pruning(self) -> None:
         self.make_stale_installs()
         hidden = self.home / ".codex/skills/other-machine/hidden"
@@ -516,13 +670,16 @@ class SyncFiltersTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temporary_directory:
             root = Path(temporary_directory)
             source = root / "source"
-            destination = root / "destination"
+            destination = root / "destination" / source.name
             source.mkdir()
-            destination.mkdir()
+            destination.mkdir(parents=True)
 
             (source / ".env").write_text("source-machine-credential\n")
             (source / ".env.local").write_text("source-machine-override\n")
             (source / ".env.example").write_text("documented-variable=\n")
+            (source / "logins.txt").write_text("source fixture")
+            (source / "logins.txt.example").touch()
+            (destination / "logins.txt").write_text("destination fixture")
             (source / "SKILL.md").write_text("current skill\n")
             source_cache = source / "scripts" / "__pycache__"
             source_cache.mkdir(parents=True)
@@ -536,6 +693,8 @@ class SyncFiltersTest(unittest.TestCase):
             (destination / "stale-managed-file.txt").write_text("remove me\n")
 
             self.run_rsync(source, destination)
+            self.assertEqual((destination / "logins.txt").read_text(), "destination fixture")
+            self.assertTrue((destination / "logins.txt.example").exists())
 
             self.assertEqual(
                 (destination / ".env").read_text(),
@@ -572,8 +731,8 @@ class SyncFiltersTest(unittest.TestCase):
                 "--itemize-changes",
                 *extra_options,
                 "--",
-                f"{source}/",
-                f"{destination}/",
+                str(source),
+                f"{destination.parent}/",
             ],
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,

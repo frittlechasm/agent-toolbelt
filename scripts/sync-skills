@@ -15,6 +15,7 @@ import socket
 import subprocess
 import sys
 import tempfile
+import time
 import zipfile
 from pathlib import Path
 
@@ -26,12 +27,14 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 SKILL_NAME = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
 RSYNC_OPTIONS = (
     "-rlpc",
+    "--timeout=60",
     "--delete-after",
     # Credentials and runtime files are machine-local. The include must come
     # before the broader .env.* exclusion because rsync uses the first match.
     "--include=.env.example",
     "--exclude=.env",
     "--exclude=.env.*",
+    "--exclude=logins.txt",
     "--exclude=.DS_Store",
     "--exclude=__pycache__/",
     "--exclude=*.pyc",
@@ -40,6 +43,9 @@ RSYNC_OPTIONS = (
 # Keep ControlPath short: macOS caps socket paths at 104 bytes.
 SSH_OPTIONS = (
     "-o", "BatchMode=yes",
+    "-o", "ConnectTimeout=10",
+    "-o", "ServerAliveInterval=15",
+    "-o", "ServerAliveCountMax=2",
     "-o", "ControlMaster=auto",
     "-o", "ControlPath=~/.ssh/cm-%C",
     "-o", "ControlPersist=60",
@@ -174,10 +180,31 @@ def remote_batches(selected: list[tuple[Path, set[str]]]) -> dict[str, list[Path
     return batches
 
 
+def login_includes(skills: list[Path], host: str, root: str) -> list[str]:
+    """Opt a private skill's login file into a single host's transfer."""
+    includes = []
+    for skill in skills:
+        login = skill / "logins.txt"
+        if not skill.is_relative_to(REPO_ROOT / "skills/private") or not os.path.lexists(login):
+            continue
+        if metadata(skill).get("logins-host") != host:
+            continue
+        if login.is_symlink() or not login.is_file() or login.stat().st_mode & 0o077:
+            raise SystemExit(f"{skill.name}: logins.txt must be a regular owner-only file")
+        relative = f"{skill.name}/logins.txt"
+        # check-ignore also fails for tracked files, even if an ignore pattern matches.
+        result = run_ssh(host, f"git -C {remote_path(root)} check-ignore -q -- {shlex.quote(relative)}\n")
+        if result.returncode:
+            raise SystemExit(f"{host}: cannot confirm {root}/{relative} is ignored by Git")
+        includes.append(f"--include=/{relative}")
+    return includes
+
+
 def rsync_skills(skills: list[Path], host: str, root: str, dry_run: bool) -> bool:
     """Copy or compare named directories, leaving their siblings alone."""
     command = [
         "rsync",
+        *login_includes(skills, host, root),
         *RSYNC_OPTIONS,
         "--itemize-changes",
     ]
@@ -194,27 +221,12 @@ def rsync_skills(skills: list[Path], host: str, root: str, dry_run: bool) -> boo
     return bool(result.stdout.strip())
 
 
-def prepare_remote(host: str, selected: list[tuple[Path, set[str]]]) -> None:
-    """Create remote parent directories and remove legacy primary links."""
-    lines = ["set -eu"]
-    parents = set()
-    for skill, agents in selected:
-        primary = destinations(skill, agents)["primary"]
-        parents.add(str(Path(primary).parent))
-        path = remote_path(primary)
-        lines.append(f"if [ -L {path} ]; then rm -- {path}; fi")
-    for parent in sorted(parents):
-        lines.append(f"mkdir -p -- {remote_path(parent)}")
-    result = run_ssh(host, "\n".join(lines) + "\n")
-    if result.returncode:
-        raise SystemExit(result.stderr.decode(errors="replace").strip())
-
-
-def remote_env_scan(path: str) -> str:
+def remote_credential_scan(path: str) -> str:
     """Set found for a real directory only. Abort on an incomplete scan."""
     return (
         f'found=""; if [ -d {path} ] && [ ! -L {path} ]; then '
-        f"found=$(find {path} \\( -name .env -o -name '.env.*' \\) ! -name .env.example -print) || exit 1; fi; "
+        f"found=$(find {path} \\( -name .env -o -name '.env.*' -o -name logins.txt \\) "
+        "! -name .env.example -print) || exit 1; fi; "
     )
 
 
@@ -230,8 +242,8 @@ def update_remote_links(host: str, selected: list[tuple[Path, set[str]]]) -> Non
             target = expected_claude_link(skill.name)
             lines.append(f"mkdir -p -- {remote_path(str(Path(relative).parent))}")
             lines.append(
-                remote_env_scan(path)
-                + f'if [ -n "$found" ]; then echo "{relative}: refusing to replace directory containing .env files" >&2; exit 1; fi'
+                remote_credential_scan(path)
+                + f'if [ -n "$found" ]; then echo "{relative}: refusing to replace .env files or logins.txt" >&2; exit 1; fi'
             )
             lines.append(
                 f"if [ ! -L {path} ] || "
@@ -249,7 +261,7 @@ def replace_with_link(destination: Path, target: str) -> None:
         return
     if destination.is_dir() and not destination.is_symlink():
         if has_credentials(destination):
-            raise SystemExit(f"{destination}: refusing to replace directory containing .env files")
+            raise SystemExit(f"{destination}: refusing to replace .env files or logins.txt")
         shutil.rmtree(destination)
     elif destination.exists() or destination.is_symlink():
         destination.unlink()
@@ -336,11 +348,17 @@ def apply_remote(host: str, selected: list[tuple[Path, set[str]]]) -> None:
     state = remote_state(host, selected)
     for skill, agents in selected:
         paths = destinations(skill, agents)
-        if state.get(f"{skill.name}:primary") == ("E", ""):
+        if f"{skill.name}:primary" in state:
             rsync_skills([skill], host, str(Path(paths["primary"]).parent), dry_run=True)
             break
-    prepare_remote(host, selected)
-    for root, skills in remote_batches(selected).items():
+    batches = remote_batches(selected)
+    # Named-directory transfers replace legacy links themselves. Unlinking early
+    # would remove a working install if the receiver failed to start.
+    parents = " ".join(remote_path(root) for root in batches)
+    result = run_ssh(host, f"mkdir -p -- {parents}\n")
+    if result.returncode:
+        raise SystemExit(result.stderr.decode(errors="replace").strip())
+    for root, skills in batches.items():
         rsync_skills(skills, host, root, dry_run=False)
         for skill in skills:
             print(f"UPDATED {skill.name}")
@@ -395,17 +413,21 @@ def stale_installs(installed: list[str], selected: list[tuple[Path, set[str]]], 
     )
 
 
+def is_credential_file(name: str) -> bool:
+    return name in {".env", "logins.txt"} or (name.startswith(".env.") and name != ".env.example")
+
+
 def has_credentials(path: Path) -> bool:
-    """Report whether a copied install holds machine-local env files that rsync never sends."""
+    """Report whether a copied install holds machine-local credentials."""
     if path.is_symlink() or not path.is_dir():
         return False
 
     def fail(error: OSError) -> None:
         # Path.rglob skips unreadable directories; an unscanned copy must not be pruned.
-        raise SystemExit(f"{path}: cannot scan for .env files; not pruning: {error}")
+        raise SystemExit(f"{path}: cannot scan for credentials: {error}")
 
     return any(
-        name == ".env" or (name.startswith(".env.") and name != ".env.example")
+        is_credential_file(name)
         for _, dirs, files in os.walk(path, onerror=fail)
         for name in (*dirs, *files)
     )
@@ -414,7 +436,7 @@ def has_credentials(path: Path) -> bool:
 def report_prune(name: str, location: str, apply: bool, kept: bool) -> None:
     """Print one stale install's outcome."""
     if kept:
-        print(f"KEPT    {name} -> {location} (machine-local .env; remove manually)")
+        print(f"KEPT    {name} -> {location} (machine-local credentials; remove manually)")
     else:
         print(f"{'REMOVED' if apply else 'STALE':7} {name} -> {location}")
 
@@ -473,7 +495,7 @@ def prune_remote(host: str, selected: list[tuple[Path, set[str]]], apply: bool) 
         return True
 
     credentials = run_ssh(host, "set -eu\n" + "".join(
-        remote_env_scan(remote_path(path))
+        remote_credential_scan(remote_path(path))
         + f"if [ -n \"$found\" ]; then printf '%s\\n' {shlex.quote(path)}; fi\n"
         for path in stale
     ))
@@ -494,11 +516,9 @@ def prune_remote(host: str, selected: list[tuple[Path, set[str]]], apply: bool) 
 def chatgpt_bundle(skill: Path) -> bytes:
     """Package one skill, excluding credentials, caches, and Git internals."""
     def excluded(name: str) -> bool:
-        if name == ".env.example":
-            return False
         return (
-            name in {".env", ".DS_Store", "__pycache__", ".git"}
-            or name.startswith(".env.")
+            is_credential_file(name)
+            or name in {".DS_Store", "__pycache__", ".git"}
             or name.endswith(".pyc")
         )
 
@@ -568,6 +588,23 @@ def local_machine() -> str:
     return socket.gethostname().split(".")[0]
 
 
+def acquire_sync_lock(directory: int, mode: int) -> None:
+    """Bound the wait behind a stalled sync while allowing short runs to queue."""
+    deadline = time.monotonic() + 60
+    notified = False
+    while True:
+        try:
+            fcntl.flock(directory, mode | fcntl.LOCK_NB)
+            return
+        except BlockingIOError:
+            if not notified:
+                print("Waiting up to 60s for another skill sync to finish.", file=sys.stderr)
+                notified = True
+            if time.monotonic() >= deadline:
+                raise SystemExit("Skill sync lock timed out. Check the running sync and retry.") from None
+            time.sleep(0.25)
+
+
 def main() -> int:
     """Run the requested local install, remote install, or ChatGPT ZIP export."""
     parser = argparse.ArgumentParser(description=__doc__)
@@ -596,7 +633,7 @@ def main() -> int:
     # sync has finished pruning, so a queued apply never uses an old selection.
     directory = os.open(REPO_ROOT, os.O_RDONLY)
     try:
-        fcntl.flock(directory, fcntl.LOCK_EX if args.action == "apply" else fcntl.LOCK_SH)
+        acquire_sync_lock(directory, fcntl.LOCK_EX if args.action == "apply" else fcntl.LOCK_SH)
         return run_sync(args, parser)
     finally:
         os.close(directory)
