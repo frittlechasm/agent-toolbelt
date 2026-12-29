@@ -30,13 +30,11 @@ Use this for requested animation or a guided walkthrough. The rules in `diagrams
 
 ## Check
 
-- Run independent viewport or scenario checks in parallel, each in its own browser context.
-  Collect every result and keep screenshots separate. If a page is unexpectedly hidden or timing is unreliable, rerun that check alone.
-- On the same page without reloading, let Play all finish, checking the reset between scenarios.
-  Then play one scenario, pause and resume it, and confirm only that scenario runs and finishes once.
-  Test replay, rapid clicks and switching mid-run on that page too.
-- Play every scenario and check direction, captions and completion. Confirm each source flow and connection is covered by playback or highlight.
-  Report any gaps and why.
+- Run independent viewport or scenario checks in parallel with separate browser contexts and screenshots. Collect all results.
+  Rerun a check alone if its page is unexpectedly hidden or timing is unreliable.
+- Without reloading the page, finish Play all and check each reset. Then pause and resume a single scenario.
+  Verify only that scenario runs and finishes once. Test replay, rapid clicks and switching mid-run on that same page.
+- Check direction, captions and completion for every scenario. Verify playback or highlights cover each source flow and connection. Explain any gaps.
 - Test keyboard controls, reduced motion on load and during playback, and the static fallback.
 - At desktop and phone widths, check readability and overflow. Track the dot against the viewport, scroller and sticky controls throughout playback.
   Report checks you could not run.
