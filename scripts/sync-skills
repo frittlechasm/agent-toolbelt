@@ -142,6 +142,14 @@ def run_ssh(host: str, script: str) -> subprocess.CompletedProcess:
         raise SystemExit(f"{host}: could not start SSH: {error}") from error
 
 
+def ssh_output(host: str, script: str) -> str:
+    """Stop on remote failures before using any partial output."""
+    result = run_ssh(host, script)
+    if result.returncode:
+        raise SystemExit(result.stderr.decode(errors="replace").strip())
+    return result.stdout.decode(errors="replace")
+
+
 def require_remote_rsync(host: str) -> None:
     """Fail before changes if rsync is missing locally or remotely."""
     if shutil.which("rsync") is None:
@@ -163,11 +171,9 @@ def remote_state(host: str, selected: list[tuple[Path, set[str]]]) -> dict[str, 
                 f"printf '%s\\tL\\t%s\\n' {shlex.quote(key)} \"$(readlink {path})\"; "
                 f"elif [ -e {path} ]; then printf '%s\\tE\\t\\n' {shlex.quote(key)}; fi"
             )
-    result = run_ssh(host, "\n".join(lines) + "\n")
-    if result.returncode:
-        raise SystemExit(result.stderr.decode(errors="replace").strip())
+    output = ssh_output(host, "\n".join(lines) + "\n")
     state = {}
-    for line in result.stdout.decode(errors="replace").splitlines():
+    for line in output.splitlines():
         key, entry_type, target = line.split("\t", 2)
         state[key] = (entry_type, target)
     return state
@@ -234,27 +240,26 @@ def remote_credential_scan(path: str) -> str:
 
 def update_remote_links(host: str, selected: list[tuple[Path, set[str]]]) -> None:
     """Create or repair Claude links for shared remote skills."""
-    lines = ["set -eu"]
+    lines = []
     for skill, agents in selected:
-        paths = destinations(skill, agents)
-        for kind, relative in paths.items():
-            if kind == "primary":
-                continue
-            path = remote_path(relative)
-            target = expected_claude_link(skill.name)
+        relative = destinations(skill, agents).get("claude_link")
+        if not relative:
+            continue
+        # All compatibility links share the same Claude install root.
+        if not lines:
             lines.append(f"mkdir -p -- {remote_path(str(Path(relative).parent))}")
-            lines.append(
-                remote_credential_scan(path)
-                + f'if [ -n "$found" ]; then echo "{relative}: refusing to replace .env files or logins.txt" >&2; exit 1; fi'
-            )
-            lines.append(
-                f"if [ ! -L {path} ] || "
-                f"[ \"$(readlink {path} 2>/dev/null || true)\" != {shlex.quote(target)} ]; then "
-                f"rm -rf -- {path}; ln -s -- {shlex.quote(target)} {path}; fi"
-            )
-    result = run_ssh(host, "\n".join(lines) + "\n")
-    if result.returncode:
-        raise SystemExit(result.stderr.decode(errors="replace").strip())
+        path = remote_path(relative)
+        target = shlex.quote(expected_claude_link(skill.name))
+        lines.append(
+            remote_credential_scan(path)
+            + f'if [ -n "$found" ]; then echo "{relative}: refusing to replace .env files or logins.txt" >&2; exit 1; fi'
+        )
+        lines.append(
+            f'if [ ! -L {path} ] || [ "$(readlink {path} 2>/dev/null || true)" != {target} ]; then '
+            f"rm -rf -- {path}; ln -s -- {target} {path}; fi"
+        )
+    if lines:
+        ssh_output(host, "set -eu\n" + "\n".join(lines) + "\n")
 
 
 def replace_with_link(destination: Path, target: str) -> None:
@@ -357,9 +362,7 @@ def apply_remote(host: str, selected: list[tuple[Path, set[str]]]) -> None:
     # Named-directory transfers replace legacy links themselves. Unlinking early
     # would remove a working install if the receiver failed to start.
     parents = " ".join(remote_path(root) for root in batches)
-    result = run_ssh(host, f"mkdir -p -- {parents}\n")
-    if result.returncode:
-        raise SystemExit(result.stderr.decode(errors="replace").strip())
+    ssh_output(host, f"mkdir -p -- {parents}\n")
     for root, skills in batches.items():
         rsync_skills(skills, host, root, dry_run=False)
         for skill in skills:
@@ -488,28 +491,22 @@ def prune_remote(host: str, selected: list[tuple[Path, set[str]]], apply: bool) 
     # The marker separates the listing from the lock and tells an empty lock from a
     # missing one; only a missing lock may count as having no third-party names.
     script.append(f"if [ -e {lock_path} ] || [ -L {lock_path} ]; then echo {LOCK_MARKER}; cat -- {lock_path}; fi")
-    result = run_ssh(host, "\n".join(script) + "\n")
-    if result.returncode:
-        raise SystemExit(result.stderr.decode(errors="replace").strip())
-    listing, marker, lock = result.stdout.decode(errors="replace").partition(f"{LOCK_MARKER}\n")
+    output = ssh_output(host, "\n".join(script) + "\n")
+    listing, marker, lock = output.partition(f"{LOCK_MARKER}\n")
     stale = stale_installs(listing.splitlines(), selected, lock if marker else None)
     if not stale:
         return True
 
-    credentials = run_ssh(host, "set -eu\n" + "".join(
+    credentials = ssh_output(host, "set -eu\n" + "".join(
         remote_credential_scan(remote_path(path))
         + f"if [ -n \"$found\" ]; then printf '%s\\n' {shlex.quote(path)}; fi\n"
         for path in stale
     ))
-    if credentials.returncode:
-        raise SystemExit(credentials.stderr.decode(errors="replace").strip())
-    kept = set(credentials.stdout.decode(errors="replace").splitlines())
+    kept = set(credentials.splitlines())
     removable = [path for path in stale if path not in kept]
     if apply and removable:
         # Without a trailing slash, rm removes a symlink itself, not its target.
-        removal = run_ssh(host, "set -eu\n" + "".join(f"rm -rf -- {remote_path(path)}\n" for path in removable))
-        if removal.returncode:
-            raise SystemExit(removal.stderr.decode(errors="replace").strip())
+        ssh_output(host, "set -eu\n" + "".join(f"rm -rf -- {remote_path(path)}\n" for path in removable))
     for relative in stale:
         report_prune(Path(relative).name, f"{host}:~/{relative}", apply, relative in kept)
     return apply and not kept
