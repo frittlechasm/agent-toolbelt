@@ -443,6 +443,30 @@ class ChatGPTExportTest(unittest.TestCase):
             yield self.home / "calls"
 
     @unittest.skipUnless(shutil.which("rsync"), "rsync is required")
+    def test_remote_sync_preserves_file_times_and_checks_content(self) -> None:
+        source = self.make_skill("sample") / "SKILL.md"
+        stamp = 1_600_000_000
+        os.utime(source, (stamp, stamp))
+        installed = self.home / ".agents/skills/sample/SKILL.md"
+        self.home.mkdir()
+        remote = ("--host", "workstation")
+        with self.local_rsync():
+            code, output = self.run_main("apply", *remote)
+            self.assertEqual(code, 0, output)
+            self.assertEqual(installed.stat().st_mtime, stamp)
+
+            # Machine-local files can change directory times independently.
+            (installed.parent / ".env").touch()
+            os.utime(installed.parent, (stamp, stamp))
+            self.assertEqual(self.run_main("check", *remote)[0], 0)
+
+            installed.write_bytes(b"X" + source.read_bytes()[1:])
+            os.utime(installed, (stamp, stamp))
+            code, output = self.run_main("check", *remote)
+            self.assertEqual(code, 1)
+            self.assertIn("DRIFT   sample", output)
+
+    @unittest.skipUnless(shutil.which("rsync"), "rsync is required")
     def test_private_logins_sync_only_to_the_designated_ignored_destination(self) -> None:
         skill = self.make_skill("example", private=True)
         manifest = skill / "SKILL.md"
