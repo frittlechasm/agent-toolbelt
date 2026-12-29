@@ -49,6 +49,10 @@ Do not sync unfinished changes to remote hosts or ChatGPT ZIPs.
 | `./scripts/sync-skills check [--host <host>] [--skill <name>]` | Reports missing, changed, mislinked, or stale installs. |
 | `./scripts/sync-skills apply [--host <host>] [--skill <name>]` | Installs skills for the selected machine and removes stale installs. |
 
+Checks run up to four test directories concurrently. Each directory runs in a separate Python process, with output grouped in directory order.
+Use `./scripts/check --jobs 1` for live test output and interactive debugging.
+The check lists failed directories at the end, including any that run no tests or exit without a valid result.
+
 Tests for a skill's own scripts go in `skills/<name>/tests/`. Tests that only check an offline eval simulator go in `skills/<name>/evals/tests/`.
 Run the full check before a release, and after changing eval fixtures or `scripts/evals/`.
 

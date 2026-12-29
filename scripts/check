@@ -6,7 +6,7 @@ from __future__ import annotations
 import argparse
 from pathlib import Path
 
-from checks.run_unit_tests import SUITES, run_unit_tests
+from checks.run_unit_tests import DEFAULT_JOBS, SUITES, run_unit_tests
 from checks.validate_evals import validate_evals
 from checks.validate_skills import validate_skills
 from evals.portfolio import build_portfolio
@@ -22,7 +22,14 @@ def main() -> int:
         "--suite", choices=SUITES, default="full",
         help="unit tests to run: fast skips eval simulator tests, evals runs only those (default: full)",
     )
-    suite = parser.parse_args().suite
+    parser.add_argument(
+        "--jobs", type=int, default=DEFAULT_JOBS,
+        help="maximum concurrent test directories (default: %(default)s, use 1 for serial execution)",
+    )
+    args = parser.parse_args()
+    if args.jobs < 1:
+        parser.error("--jobs must be positive")
+    suite = args.suite
 
     skills, skill_errors = validate_skills(REPO_ROOT, SKILLS_ROOT)
     eval_errors, stats = validate_evals(REPO_ROOT, skills)
@@ -55,7 +62,7 @@ def main() -> int:
     print("INFO model-dependent cases are not executed by this check")
 
     print(f"\n==> Unit tests ({suite})")
-    tests_ok, tests_run, directories = run_unit_tests(REPO_ROOT, suite)
+    tests_ok, tests_run, directories = run_unit_tests(REPO_ROOT, suite, jobs=args.jobs)
     if tests_ok:
         print(f"OK {tests_run} tests from {directories} directories")
 
