@@ -53,6 +53,14 @@ Checks run up to four test directories concurrently. Each directory runs in a se
 Use `./scripts/check --jobs 1` for live test output and interactive debugging.
 The check lists failed directories at the end, including any that run no tests or exit without a valid result.
 
+From the repository root, run one test file or all tests in a skill's `tests/` directory. These commands skip skill and eval validation.
+Check the test count. Some Python versions report success when the pattern matches no tests.
+
+```bash
+python3 -m unittest discover -v -s skills/retro/tests -p test_collection_integrity.py
+python3 -m unittest discover -v -s skills/retro/tests -p 'test_*.py'
+```
+
 Tests for a skill's own scripts go in `skills/<name>/tests/`. Tests that only check an offline eval simulator go in `skills/<name>/evals/tests/`.
 Run the full check before a release, and after changing eval fixtures or `scripts/evals/`.
 
