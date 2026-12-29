@@ -620,7 +620,10 @@ def main() -> int:
         "--output-dir", type=Path,
         help="ChatGPT ZIP directory; defaults to .chatgpt/skills in this checkout",
     )
+    parser.add_argument("--source-check", type=Path, help="Git hook executable that checks the checkout before applying")
     args = parser.parse_args()
+    if args.source_check and args.action != "apply":
+        parser.error("--source-check requires apply")
 
     if args.host and args.host.startswith("-"):
         parser.error("--host cannot start with '-'")
@@ -634,6 +637,16 @@ def main() -> int:
     directory = os.open(REPO_ROOT, os.O_RDONLY)
     try:
         acquire_sync_lock(directory, fcntl.LOCK_EX if args.action == "apply" else fcntl.LOCK_SH)
+        # The hook's early check may be stale after waiting behind another sync.
+        if args.source_check:
+            try:
+                check = subprocess.run([args.source_check.absolute(), REPO_ROOT], check=False)
+            except OSError as error:
+                raise SystemExit(f"Cannot run source check: {error}") from error
+            if check.returncode == 1:
+                return 0  # The hook explained why this automatic deployment was skipped.
+            if check.returncode:
+                raise SystemExit(f"Source check failed with status {check.returncode}")
         return run_sync(args, parser)
     finally:
         os.close(directory)

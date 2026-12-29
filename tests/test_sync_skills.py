@@ -13,7 +13,7 @@ import tempfile
 import unittest
 import zipfile
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 
 SCRIPT = Path(__file__).resolve().parents[1] / "scripts" / "sync-skills"
@@ -345,6 +345,31 @@ class ChatGPTExportTest(unittest.TestCase):
             self.assertEqual(self.run_main("apply")[0], 0)
         self.assertEqual(phases, ["skills_for", "prune_local"])
         fcntl.flock(contender, fcntl.LOCK_EX | fcntl.LOCK_NB)
+
+    def test_queued_apply_rechecks_sources_before_selection(self) -> None:
+        skill = self.make_skill("shared", private=True)
+        guard = self.root / "check sources"
+        guard.write_text('#!/bin/sh\ntest ! -e "$1/skills/private/shared/unfinished"\n')
+        guard.chmod(0o755)
+        holder = os.open(self.repo, os.O_RDONLY)
+        self.addCleanup(os.close, holder)
+
+        def edit_during_wait(_):
+            (skill / "unfinished").touch()
+            fcntl.flock(holder, fcntl.LOCK_UN)
+
+        for target in ([], ["--host", "workstation"]):
+            with self.subTest(target=target):
+                (skill / "unfinished").unlink(missing_ok=True)
+                fcntl.flock(holder, fcntl.LOCK_EX)
+                sync = Mock(return_value=0)
+                with patch.dict(SYNC["main"].__globals__, {"run_sync": sync}):
+                    with patch("time.sleep", side_effect=edit_during_wait), contextlib.redirect_stderr(io.StringIO()):
+                        self.assertEqual(self.run_main("apply", "--source-check", str(guard), *target)[0], 0)
+                    sync.assert_not_called()
+                    (skill / "unfinished").unlink()
+                    self.assertEqual(self.run_main("apply", "--source-check", str(guard), *target)[0], 0)
+                    sync.assert_called_once()
 
     def test_busy_checkout_times_out_before_install_and_accepts_retry(self) -> None:
         self.make_skill("shared")
