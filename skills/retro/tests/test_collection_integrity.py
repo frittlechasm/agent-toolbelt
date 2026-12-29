@@ -5,6 +5,7 @@ import tempfile
 import unittest
 from contextlib import redirect_stderr
 from pathlib import Path
+from threading import Event
 from types import SimpleNamespace
 from unittest.mock import patch
 
@@ -179,10 +180,50 @@ class CollectionIntegrityTests(unittest.TestCase):
         self.assertEqual(["sessions", "archived_sessions"], [Path(d["root"]).name for d in diagnostics])
         self.assertTrue(all(d["complete"] and d["files_seen"] == d["files_read"] == 1 for d in diagnostics))
 
+    def test_remote_scan_overlaps_local_without_changing_duplicate_precedence(self):
+        started, release = Event(), Event()
+        args = SimpleNamespace(no_local=False, agent="codex", ssh_host=["remote"], recent_days=30, recent_only=False)
+        row = dict(agent="codex", record_type="message", event_id="same", text="shared", role="user",
+                   session_path="fixture", session="fixture", line=1, timestamp="2026-11-01T12:00:00Z")
+
+        def remote(script):
+            started.set()
+            self.assertTrue(release.wait(5))
+            return json.dumps(dict(row, machine="remote")).encode(), b""
+
+        def local(_):
+            self.assertTrue(started.wait(5))
+            release.set()
+            return [dict(row, machine="local")]
+
+        with patch.object(collector.subprocess, "Popen") as start, patch.object(collector, "collect_local", local):
+            start.return_value.communicate.side_effect = remote
+            start.return_value.returncode = 0
+            rows, failures = collector.collect(args, None, None)
+        self.assertFalse(failures)
+        self.assertEqual([r["machine"] for r in rows], ["local"])
+
+    def test_unavailable_ssh_retains_local_result(self):
+        args = SimpleNamespace(no_local=False, agent="codex", ssh_host=["fixture"], recent_days=30, recent_only=False)
+        with patch.object(collector.subprocess, "Popen", side_effect=OSError("no ssh")):
+            with patch.object(collector, "collect_local", return_value=[]) as local:
+                _, failures = collector.collect(args, None, None)
+        local.assert_called_once_with(args)
+        self.assertEqual(failures, ["fixture: could not start SSH: no ssh"])
+
+    def test_interrupted_local_collection_stops_ssh(self):
+        args = SimpleNamespace(no_local=False, agent="codex", ssh_host=["remote"])
+        with patch.object(collector.subprocess, "Popen") as start, patch.object(collector, "collect_local", side_effect=KeyboardInterrupt):
+            with self.assertRaises(KeyboardInterrupt):
+                collector.collect(args, None, None)
+            start.return_value.kill.assert_called_once()
+
     def test_successful_remote_collection_preserves_redacted_diagnostics(self):
         result = SimpleNamespace(returncode=0, stdout=b'{"record_type":"message"}\n', stderr=b'collection warning: password would be synthetic-secret\n')
         stderr = io.StringIO()
-        with patch.object(collector.subprocess, "run", return_value=result), redirect_stderr(stderr):
+        with patch.object(collector.subprocess, "Popen") as start, redirect_stderr(stderr):
+            start.return_value.communicate.return_value = (result.stdout, result.stderr)
+            start.return_value.returncode = result.returncode
             records = collector.collect_remote("fixture-host", "codex")
         self.assertEqual([{"record_type": "message"}], records)
         self.assertIn("collection warning", stderr.getvalue())
@@ -191,7 +232,9 @@ class CollectionIntegrityTests(unittest.TestCase):
 
     def test_failed_remote_collection_redacts_error(self):
         result = SimpleNamespace(returncode=1, stdout=b"", stderr=b'password=synthetic-secret')
-        with patch.object(collector.subprocess, "run", return_value=result):
+        with patch.object(collector.subprocess, "Popen") as start:
+            start.return_value.communicate.return_value = (result.stdout, result.stderr)
+            start.return_value.returncode = result.returncode
             with self.assertRaises(RuntimeError) as raised:
                 collector.collect_remote("fixture-host", "all")
         self.assertIn("[REDACTED]", str(raised.exception))

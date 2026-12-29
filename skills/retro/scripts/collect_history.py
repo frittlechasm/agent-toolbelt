@@ -790,31 +790,48 @@ def collect_local(args: argparse.Namespace) -> list[dict]:
     return records
 
 
-def collect_remote(host: str, agent: str) -> list[dict]:
+class RemoteCollectionError(RuntimeError):
+    """One failed host should not prevent collecting the others."""
+
+
+def collect_remote(host: str, agent: str, *, during_ssh=None) -> list[dict]:
+    from concurrent.futures import ThreadPoolExecutor
+
     command = [
         "ssh", "--", host, "python3", "-", "--machine", host, "--agent", agent,
         "--no-local-summary",
     ]
+    # Send the collector over stdin so the remote host needs only Python and SSH.
     try:
-        # Send this script over stdin so the remote machine needs only Python and SSH access.
-        result = subprocess.run(
-            command,
-            input=Path(__file__).read_bytes(),
-            stdout=subprocess.PIPE,
-            stderr=subprocess.PIPE,
-            check=False,
-        )
+        script = Path(__file__).read_bytes()
+        process = subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
     except OSError as error:
-        raise RuntimeError(redact(f"{host}: could not start SSH: {error}")) from error
-    stderr = redact(result.stderr.decode(errors="replace").strip())
-    if result.returncode != 0:
-        raise RuntimeError(f"{host}: history collection failed: {stderr}")
+        if during_ssh:
+            during_ssh()
+        raise RemoteCollectionError(redact(f"{host}: could not start SSH: {error}")) from error
+    with process, ThreadPoolExecutor(max_workers=1) as pool:
+        try:
+            # Drain both pipes during the local scan, even when remote output is large.
+            remote = pool.submit(process.communicate, script) if during_ssh else None
+            if during_ssh:
+                during_ssh()
+            try:
+                stdout, stderr = remote.result() if remote else process.communicate(script)
+            except OSError as error:
+                raise RemoteCollectionError(redact(f"{host}: SSH transfer failed: {error}")) from error
+        except BaseException:
+            # Stop SSH before the pool waits for its reader on cancellation.
+            process.kill()
+            raise
+    stderr = redact(stderr.decode(errors="replace").strip())
+    if process.returncode != 0:
+        raise RemoteCollectionError(f"{host}: history collection failed: {stderr}")
     if stderr:
         print(stderr, file=sys.stderr)
     try:
-        return [json.loads(line) for line in result.stdout.decode(errors="replace").splitlines() if line.strip()]
+        return [json.loads(line) for line in stdout.decode(errors="replace").splitlines() if line.strip()]
     except json.JSONDecodeError as error:
-        raise RuntimeError(f"{host}: history collection returned invalid JSON") from error
+        raise RemoteCollectionError(f"{host}: history collection returned invalid JSON") from error
 
 
 def add_collection_arguments(parser: argparse.ArgumentParser) -> None:
@@ -844,12 +861,20 @@ def bounds(args, parser):
 
 
 def collect(args: argparse.Namespace, since, until) -> tuple[list[dict], list[str]]:
-    records = [] if args.no_local else collect_local(args)
+    records = []
     failures = []
-    for host in args.ssh_host:
+
+    def add_local():
+        records.extend(collect_local(args))
+
+    if not args.no_local and not args.ssh_host:
+        add_local()
+    # Merge in source order so completion timing never decides which duplicate wins.
+    for index, host in enumerate(args.ssh_host):
         try:
-            records.extend(collect_remote(host, args.agent))
-        except RuntimeError as error:
+            overlap = add_local if not args.no_local and index == 0 else None
+            records.extend(collect_remote(host, args.agent, during_ssh=overlap))
+        except RemoteCollectionError as error:
             failures.append(str(error))
 
     mark_codex_thread_roots(records)
