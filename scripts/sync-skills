@@ -208,8 +208,8 @@ def login_includes(skills: list[Path], host: str, root: str) -> list[str]:
     return includes
 
 
-def rsync_skills(skills: list[Path], host: str, root: str, dry_run: bool) -> bool:
-    """Copy or compare named directories, leaving their siblings alone."""
+def rsync_skills(skills: list[Path], host: str, root: str, dry_run: bool) -> bytes:
+    """Return itemized changes for named directories, leaving their siblings alone."""
     command = [
         "rsync",
         *login_includes(skills, host, root),
@@ -226,7 +226,7 @@ def rsync_skills(skills: list[Path], host: str, root: str, dry_run: bool) -> boo
     if result.returncode:
         error = result.stderr.decode(errors="replace").strip()
         raise SystemExit(f"{host}:{root}: rsync failed: {error}")
-    return bool(result.stdout.strip())
+    return result.stdout.strip()
 
 
 def remote_credential_scan(path: str) -> str:
@@ -311,10 +311,22 @@ def apply_local(selected: list[tuple[Path, set[str]]]) -> None:
 
 def changed_skills(host: str, root: str, skills: list[Path]) -> list[Path]:
     """Use individual checks only to identify changes in a dirty batch."""
-    if not rsync_skills(skills, host, root, dry_run=True):
+    report = rsync_skills(skills, host, root, dry_run=True)
+    if not report:
         return []
     if len(skills) == 1:
         return skills
+
+    # Itemized paths are hints only. A separate dry run must confirm the rest are clean.
+    hints = set()
+    for line in report.splitlines():
+        fields = line.split(None, 1)
+        if len(fields) == 2:
+            hints.add(fields[1].partition(b"/")[0])
+    rest = [skill for skill in skills if skill.name.encode() not in hints]
+    if 1 < len(rest) < len(skills) and not rsync_skills(rest, host, root, dry_run=True):
+        skills = [skill for skill in skills if skill.name.encode() in hints]
+
     changed = [skill for skill in skills if rsync_skills([skill], host, root, dry_run=True)]
     if not changed:
         raise SystemExit(f"{host}:{root}: inconsistent rsync checks; retry the sync")

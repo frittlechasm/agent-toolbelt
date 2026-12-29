@@ -71,7 +71,8 @@ with symlinks in `~/.claude/skills/` for Claude Code.
 On macOS, local machine selection uses `LocalHostName` when available so DHCP or VPN hostnames do not change the skills selected.
 Remote copies need syncing after source edits. Run `check` for the target host before `apply`; `apply` verifies the installs.
 Remote copies preserve file modification times. Checks compare content even when times and sizes match, and ignore directory times.
-SSH transfers and checks batch skills by install directory. A changed batch is checked individually to identify the affected skills.
+SSH transfers and checks batch skills by install directory. If a batch differs, rsync's file list suggests which skills to check individually.
+The remaining skills still get a separate check. If it finds more changes, every skill in the batch is checked individually.
 An apply locks this checkout from selection through verification and pruning. Separate checkouts do not share this lock.
 If another sync holds the lock for 60 seconds, the waiting command exits. Check the running sync before retrying.
 SSH allows 10 seconds to connect and sends keepalives after 15 seconds of silence, disconnecting after two missed replies.

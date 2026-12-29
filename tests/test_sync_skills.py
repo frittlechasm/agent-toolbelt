@@ -425,9 +425,20 @@ class ChatGPTExportTest(unittest.TestCase):
 
     def test_inconsistent_batch_does_not_report_clean(self) -> None:
         skills = [self.make_skill("first"), self.make_skill("second")]
-        with patch.dict(SYNC["main"].__globals__, {"rsync_skills": lambda batch, *args, **kw: len(batch) > 1}):
+        rsync = Mock(side_effect=[b"unrecognized output", b"", b""])
+        with patch.dict(SYNC["main"].__globals__, {"rsync_skills": rsync}):
             with self.assertRaisesRegex(SystemExit, "inconsistent rsync checks"):
                 SYNC["changed_skills"]("workstation", ".agents/skills", skills)
+
+    def test_incomplete_itemized_output_cannot_hide_drift(self) -> None:
+        skills = [self.make_skill(name) for name in ("first", "second", "third")]
+        # The initial listing omits the second change. The remaining batch still has drift.
+        first = b">fc........ first/SKILL.md"
+        second = b"*deleting   second/old"
+        rsync = Mock(side_effect=[first, second, first, second, b""])
+        with patch.dict(SYNC["main"].__globals__, {"rsync_skills": rsync}):
+            self.assertEqual(SYNC["changed_skills"]("workstation", ".agents/skills", skills), skills[:2])
+        self.assertEqual(rsync.call_args_list[1].args[0], skills[1:])
 
     @contextlib.contextmanager
     def local_rsync(self):
@@ -579,6 +590,8 @@ class ChatGPTExportTest(unittest.TestCase):
     def test_real_rsync_batches_by_root_and_limits_deletion_to_selected_skills(self) -> None:
         self.make_skill("shared")
         self.make_skill("group/second", private=True)
+        self.make_skill("third")
+        self.make_skill("fourth")
         self.make_skill("solo", agents="codex")
         shared = self.home / ".agents/skills/shared"
         shared.mkdir(parents=True)
@@ -605,8 +618,11 @@ class ChatGPTExportTest(unittest.TestCase):
             self.assertEqual(len(calls.read_text().splitlines()), 2)
 
             second.write_text("drift")
+            calls.write_text("")
             code, output = self.run_main("check", *remote)
             self.assertEqual(code, 1)
+            # One clean root, one dirty root, its unaffected group and the changed skill.
+            self.assertEqual(len(calls.read_text().splitlines()), 4)
             self.assertIn("DRIFT   second", output)
             self.assertNotIn("DRIFT   shared", output)
             (shared / "SKILL.md").write_text("also changed")
