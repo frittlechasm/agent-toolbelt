@@ -211,24 +211,18 @@ class DirectoryRunnerTests(unittest.TestCase):
         self.assertIn("OK 2 tests from 2 directories", output)
 
     def test_failure_summary_follows_later_passing_results(self):
-        self.fixture("a", """
+        self.assert_worker_failure("""
             import unittest
             class Case(unittest.TestCase):
                 def test_bad(self):
                     self.fail("fixture failure")
-        """)
-        self.fixture("b", PASSING)
-        result, output = self.run_checks()
-        self.assertEqual(result, (False, 2, 2))
-        self.assertIn("fixture failure", output)
-        self.assertIn("test_good", output)
-        self.assertEqual(output.splitlines()[-1], "ERROR unit tests failed in: a")
+        """, "fixture failure", tests_run=2)
 
-    def assert_worker_failure(self, code, expected):
+    def assert_worker_failure(self, code, expected, *, tests_run=1):
         self.fixture("a", code)
         self.fixture("b", PASSING)
         result, output = self.run_checks()
-        self.assertEqual(result, (False, 1, 2))
+        self.assertEqual(result, (False, tests_run, 2))
         self.assertIn(expected, output)
         self.assertIn("test_good", output)
         self.assertEqual(output.splitlines()[-1], "ERROR unit tests failed in: a")
