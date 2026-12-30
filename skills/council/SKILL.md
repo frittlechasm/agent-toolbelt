@@ -35,6 +35,9 @@ All reviewers must work read-only. No delegation, file creation or edits (includ
 
 ## Verification
 
+- While reviewers work, run authorized, independent checks that leave the reviewed state unchanged.
+  Send independent fixes to both reviewers together. Keep the full scope for each. Serialize conflicting checks.
+  Collect results before the verdict. After fixes, rerun affected checks on the new revision.
 - Verify each finding against source or behavior as it arrives. Record why you accept, reject or leave it open. Keep out-of-scope suggestions as follow-ups.
 - Once both reviews arrive, have each reviewer address opposing evidence on material disagreements within the same round.
 - Start a fresh round only for changed material or new evidence that could change a verdict.
