@@ -37,16 +37,16 @@ python3 <skill-dir>/scripts/jira-write --help
 - Reconcile stale timestamps with current content; never copy a new timestamp blindly.
 - After an error, timeout, or exit 3, inspect Jira before retrying or making further changes.
 - Report the issue link and actual outcome; a preview is not a completed change.
+- Evidence tables and media can use hosted links instead of Jira attachments.
+  Use `--adf-file` for `comment`/`comment-edit` or ADF JSON in `--fields-file` for descriptions (convert Markdown drafts to ADF first).
 
 ## Integrated browser
 
-Use the integrated browser to attach or embed files, images, and videos.
-Also use it when explicitly requested or when the utilities are unavailable or cannot perform a supported task.
+Use the integrated browser when direct Jira attachments or inline embeds are needed, when explicitly requested, or when the utilities cannot perform the task.
 Do not use the browser for deletes, archives, bulk changes, or project moves without explicit consent from the user.
 
 - Check browser status and try opening it before declaring it unavailable. Use the signed-in profile.
-- Use Jira's editor for attachments and inline embeds
-- For evidence tables, focus the matching cell and let Jira create the embed. Remove any file name or link left in the cell.
+- When embedding media in evidence tables, focus the matching cell, let Jira create the embed, and remove any leftover file name or link.
 - If the browser reports too many open tabs, stop and ask the user to free a tab. Do not retry from other threads.
 - Inspect saved content, attachments, and playback when access permits. Report upload success and verified playback separately.
 
