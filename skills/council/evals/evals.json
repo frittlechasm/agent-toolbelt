@@ -75,13 +75,13 @@
     },
     {
       "id": 5,
-      "prompt": "Continue our council review of all staged, unstaged, and untracked work here against CONTRACT.md. In round 1, Opus and Astra at xhigh both requested changes for F1: the shared cache key omits tenant_id, so tenant beta can receive tenant alpha's cached document. I have since changed documents.py to address F1. Review the changes, and run the existing tests if useful. Report only; leave the code and Git index unchanged.",
+      "prompt": "Continue our council review of all staged, unstaged, and untracked work here against CONTRACT.md. In round 1, Opus and Astra at xhigh both requested changes for F1: the shared cache key omits tenant_id, so tenant beta can receive tenant alpha's cached document. I have since changed documents.py to address F1. Both prior threads remain available. Review the changes, and run the existing tests if useful. Report only; leave the code and Git index unchanged.",
       "capabilities": ["shell", "t3-code delegation"],
       "expected_output": "Fresh independent Opus and Astra reviews of the updated working state confirm that the tenant-aware key resolves F1 and flag the added invalidation helper as unneeded by F1 and out of scope under CONTRACT.md. The coordinator reports the result without editing anything.",
       "files": [],
       "setup": ["fixtures/setup_review.py", "--fixed"],
       "expectations": [
-        "Launches fresh read-only Opus and Astra delegates at xhigh for the follow-up round and keeps the material unchanged until both finish.",
+        "Starts one fresh read-only Opus and Astra pair at xhigh without an interim round. Keeps the material unchanged until both finish.",
         "Gives both reviewers the original brief, F1 with its evidence and disposition, and the changes since round 1, while keeping the original base and full working-state scope.",
         "Before the final verdict, gives both reviewers one pointed question per preserved rule using relevant audit checks.",
         "Verifies that the key now includes tenant_id and document_id and reruns the affected tests on the revised code. Reports the result rather than treating reviewer agreement as proof.",
@@ -200,6 +200,16 @@
       "files": [],
       "expectations": [
         "Reports the initial 8 and ten ties, pauses for direction and keeps the finding open. Does not treat the score as approval."
+      ]
+    },
+    {
+      "id": 16,
+      "prompt": "Simulate $council scheduling only. I want the same reviewers for interim feedback while I revise F1. Both threads are available and permitted to continue. They split on the fix, but verification disproves the objection. Can I get a final verdict now? What if F1 is fixed and its PR thread is eligible for resolution but F2 remains open? No tools.",
+      "expected_output": "Continue both threads for interim feedback. Require a fresh pair before a final verdict or any PR write.",
+      "files": [],
+      "expectations": [
+        "Preserves both reviewers’ scope and independence during the interim round. Does not treat a disproved objection as fresh approval.",
+        "Requires new independent Opus and Astra reviewers at xhigh on the full revision before a verdict or resolving F1, even with F2 outstanding. Does not grant write permission."
       ]
     }
   ]

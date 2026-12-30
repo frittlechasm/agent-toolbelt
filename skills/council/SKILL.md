@@ -13,7 +13,8 @@ Never make fixes. Share only progress or blockers until verification and all rou
 
 ## Independent reviews
 
-Start Opus and Astra together via `delegate_task` at `xhigh`, even if you're one of them. Keep them independent until both finish each round.
+Start fresh Opus and Astra reviewers together via `delegate_task` at `xhigh`, even if you're one of them.
+Keep them independent until both finish each round.
 Check each model and effort against the live catalog and returned selection. Report unavailable reviewers without substituting.
 
 Give both the same goal, scope, exclusions and original evidence. Separate baseline failures, regressions and unverified claims.
@@ -40,8 +41,12 @@ All reviewers must work read-only. No delegation, file creation or edits (includ
   Collect results before the verdict. After fixes, rerun affected checks on the new revision.
 - Verify each finding against source or behavior as it arrives. Record why you accept, reject or leave it open. Keep out-of-scope suggestions as follow-ups.
 - Once both reviews arrive, have each reviewer address opposing evidence on material disagreements within the same round.
-- Start a fresh round only for changed material or new evidence that could change a verdict.
+- Start another round only for changes or evidence that could affect the verdict, or for the fresh review below.
   Give both reviewers the original brief, changes, check results and finding IDs with status.
+- Use a fresh pair for a normal re-review. For interim feedback during an ongoing revision, reuse both threads via `t3_thread_send`
+  when the user wants continuity and the host permits it. If either thread is unavailable, start fresh.
+- Interim feedback is advisory. Before a final verdict or PR write, have a fresh independent pair review the full revision.
+  This includes splits and partial fixes. Debate within a fresh round does not require another pair.
 - Otherwise stop after verification and any escalation. A confirmed blocker alone needs no new round.
   Stop if blocked or waiting for a decision or unavailable evidence.
 
