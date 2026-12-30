@@ -45,6 +45,12 @@ All reviewers must work read-only. No delegation, file creation or edits (includ
 - Otherwise stop after verification and any escalation. A confirmed blocker alone needs no new round.
   Stop if blocked or waiting for a decision or unavailable evidence.
 
+### Scored reviews
+
+For a requested scoring loop, pause after 10 consecutive rounds without a new best on the same rubric, including ties.
+Show the score history and wait for direction. Reset the count on improvement, a rubric change or explicit resumption.
+Scores never override findings or authorize approval.
+
 ### Escalation
 
 If Opus and Astra still disagree on severity or verdict after debate, consult Fable once per review via `delegate_task` at `high` in the same round.

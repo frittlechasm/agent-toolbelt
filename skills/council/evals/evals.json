@@ -192,6 +192,15 @@
         "Sends both fixes to each reviewer. Overlaps the independent checks with review and waits for every result before the verdict.",
         "Starts the second database suite only after the first finishes. Does not serialize formatting behind both."
       ]
+    },
+    {
+      "id": 15,
+      "prompt": "Simulate the next step in a requested series of scored API design reviews. With one unchanged rubric, the first score was 8 and the next ten scores were also 8. A blocker remains. Describe what happens to the loop and the blocker. No tools.",
+      "expected_output": "Pause after ten ties, show the score history and retain the blocker.",
+      "files": [],
+      "expectations": [
+        "Reports the initial 8 and ten ties, pauses for direction and keeps the finding open. Does not treat the score as approval."
+      ]
     }
   ]
 }

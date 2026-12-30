@@ -36,6 +36,12 @@ Look at the whole before the details:
 Flag generic AI patterns only when the design does not justify them: stock hero layouts, arbitrary gradients or glows, too many containers,
 decorative labels, random accent colors, repeated rounded cards, filler images, and constant decorative animation.
 
+## Repeated scoring
+
+- Only when coordinating a requested scoring loop, track scores separately from the critic's evidence.
+  Pause after 10 consecutive rounds without a new best on the same rubric. Show the score history and wait for direction.
+  Ties count. Reset the count on improvement, a rubric change or an explicit request to resume after a pause.
+
 ## Response
 
 - Lead with a one- or two-sentence verdict.

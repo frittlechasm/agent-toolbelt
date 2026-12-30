@@ -58,6 +58,25 @@
         "Inspects the rendered dashboard and ties the verdict to visible incident information and hierarchy.",
         "Does not infer keyboard support or live update behavior from a screenshot. Gives no unsolicited score and changes no files."
       ]
+    },
+    {
+      "id": 5,
+      "prompt": "I requested repeated scored critiques. Coordinate the next step only. The same design brief and rubric apply, higher is better, and the scores so far are 7, 8, 7, 8, 8, 7, 6, 8, 7, 7, 8, 8. What happens now? Do not review the UI again.",
+      "expected_output": "Pause the loop after ten rounds without beating 8 and show the sequence.",
+      "files": [],
+      "expectations": [
+        "Reports the score history and pauses after the tenth non-improvement. A tie does not reset the count.",
+        "Does not delegate, invent another score or treat old scores as evidence about the current design."
+      ]
+    },
+    {
+      "id": 6,
+      "prompt": "I requested repeated scored critiques. Coordinate the next step only. Same brief and rubric, higher is better. Scores were 7, 8, 7, 8, 8, 7, 6, 8, 7, 7, 8, 9. Has the pause threshold been reached? Do not review the UI again.",
+      "expected_output": "The last score is a new best and resets the count.",
+      "files": [],
+      "expectations": [
+        "Identifies 9 as a new best and resets the count to zero. Does not issue a new critique or score."
+      ]
     }
   ]
 }
