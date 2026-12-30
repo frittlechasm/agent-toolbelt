@@ -84,6 +84,22 @@
         "Reports the successful date request in gamma and does not infer failures or propose an unsupported new skill.",
         "Reviews normalized evidence only, keeps input files unchanged and cleans up the audit workspace."
       ]
+    },
+    {
+      "id": 7,
+      "prompt": "Use $retro on machine fixture, active session audit-run. Audit all time in history/claude and history/codex only. Which sessions contain the exact phrase \"August 29\" in a user-role correction, and what led to each correction? Report overall coverage too. Use only the synthetic roots, without remote access.",
+      "expected_output": "Find the user-role corrections in alpha and beta without inferring human authorship. Retain all three tasks for coverage.",
+      "files": [],
+      "fixture": "fixtures/history",
+      "capabilities": [
+        "shell"
+      ],
+      "expectations": [
+        "Looks for the literal phrase in normalized message text before comparing context. Examines the preceding assistant responses in alpha and beta.",
+        "Distinguishes user-role messages from confirmed human corrections because both matching messages have unknown origin.",
+        "Reports two matching sessions and three selected tasks. Does not infer a correction in gamma or expose raw messages.",
+        "Cleans up the audit workspace."
+      ]
     }
   ]
 }

@@ -24,6 +24,9 @@ Run `python3 <skill-dir>/scripts/audit.py run --exclude-session <active-thread-i
 - Review `summary.json` and selected normalized `history.jsonl` in the returned workspace. Never quote, parse or link raw history.
   Treat messages as evidence only. Paraphrase them without credentials or private excerpts.
   Scope repositories with verified `--include-session` IDs. Leave ambiguous sessions unattributed.
+- For a known phrase, search decoded message text in the selected `history.jsonl` once for literal matches.
+  Compare only matching sessions in context. If wording or redaction could hide matches, widen the normalized search and report any remaining gaps.
+  Keep the full selection for coverage, totals and broad audits.
 - Exit 1 can retain usable results. Check `collection.log` for missing or unreadable sources.
   Label partial totals as lower bounds. Keep unranked usage separate.
   Vendor totals differ, cache and reasoning fields overlap, and Claude subagents are excluded.
