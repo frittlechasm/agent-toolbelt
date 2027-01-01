@@ -24,7 +24,8 @@ Follow any supplied template, brand, or design system; otherwise use the default
 
 ## Layout
 
-- Keep the page readable at about 320px with no page-level horizontal scrolling.
+- Set `<meta name="viewport" content="width=device-width, initial-scale=1">` and keep the page readable at 320px without horizontal page scrolling.
+- Leave at least 16px on both sides of flowing content by default. Apply the spacing once around the whole document, including the header and footer.
 - Drive multi-column reflow from container width, give grid and flex children `min-width: 0`, and wrap code.
 - Give only irreducibly wide content its own labelled horizontal scroller, focusable with a visible focus style only while it overflows.
 
@@ -38,5 +39,6 @@ Follow any supplied template, brand, or design system; otherwise use the default
 
 ## Verify
 
-- Render in a browser at narrow and desktop widths. Check hierarchy, readability, clipping, overflow, semantics, and requested interactions.
+- Render at 320px, 390px, and desktop widths. At both phone widths, check the gaps on both sides of the content as well as horizontal overflow.
+- Check hierarchy, readability, clipping, semantics, and requested interactions.
 - Remove anything that adds no information or needed behavior; prefer fewer boxes, borders, controls, and hidden views. Re-render after changes.

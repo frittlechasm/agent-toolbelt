@@ -116,7 +116,8 @@
         "Preserves the supplied ownership overview as readable prose and every supplied workflow step without inventing incident policy.",
         "Embeds one accessible inline SVG flow in the workflow section with a clear actionable decision, labelled branches, and the retry outside the main path.",
         "Uses the document's visual system for the surrounding playbook and keeps diagram-specific styles and IDs scoped.",
-        "Keeps the full document readable at desktop and 320–375px widths, with any irreducible diagram overflow confined to a labelled keyboard-focusable scroller.",
+        "At 320px and 390px, leaves at least 16px between each viewport edge and the content column, including the title, prose, and diagram wrapper.",
+        "Keeps the full document readable at desktop and phone widths, with any irreducible diagram overflow confined to a labelled keyboard-focusable scroller.",
         "Verifies document hierarchy, prose readability, SVG accessibility, clipping, and page-level overflow in the rendered result."
       ]
     },

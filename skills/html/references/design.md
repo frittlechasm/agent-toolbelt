@@ -16,7 +16,16 @@
 
 ## Composition
 
-- Keep the main column around 780px and prose near 68 characters per line.
+- Keep the main column around 780px and prose near 68 characters per line. Use padding to preserve side spacing when no space remains for auto margins.
+
+```css
+body {
+  margin: 0 auto;
+  max-width: 780px;
+  padding-inline: 16px;
+}
+```
+
 - Align headings and body content to the same content edge. Use a calm type scale and generous section spacing.
 - Let content determine the layout. Use a compact grid only when short metadata or comparisons scan better side by side.
 - Do not add a summary or metric panel that repeats facts already visible in the document.
